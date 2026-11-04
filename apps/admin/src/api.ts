@@ -37,8 +37,8 @@ import type {
   User,
   UserCreatePayload,
   ValidationResult,
-  AppSound,
-  AppSoundUpdatePayload,
+  AdminSoundEvent,
+  AdminSoundEventUpdatePayload,
 } from "./types";
 
 const API_BASE = import.meta.env.VITE_API_URL ?? "http://localhost:3000";
@@ -442,14 +442,30 @@ export function uploadAsset(file: File, type: AssetType): Promise<AssetUploadRes
   );
 }
 
-export function listAppSounds(): Promise<AppSound[]> {
-  return request<AppSound[]>("/admin/app-sounds");
+export function listSoundEvents(): Promise<AdminSoundEvent[]> {
+  return request<AdminSoundEvent[]>("/admin/sounds");
 }
 
-export function updateAppSound(key: string, payload: AppSoundUpdatePayload): Promise<AppSound> {
-  return request<AppSound>(`/admin/app-sounds/${encodeURIComponent(key)}`, {
+export function updateSoundEvent(
+  key: string,
+  payload: AdminSoundEventUpdatePayload,
+): Promise<AdminSoundEvent> {
+  return request<AdminSoundEvent>(`/admin/sounds/${encodeURIComponent(key)}`, {
     method: "PUT",
     body: payload,
+  });
+}
+
+export function addSoundEventClip(key: string, assetId: string): Promise<{ id: string }> {
+  return request<{ id: string }>(`/admin/sounds/${encodeURIComponent(key)}/clips`, {
+    method: "POST",
+    body: { assetId },
+  });
+}
+
+export function removeSoundEventClip(key: string, clipId: string): Promise<void> {
+  return request<void>(`/admin/sounds/${encodeURIComponent(key)}/clips/${encodeURIComponent(clipId)}`, {
+    method: "DELETE",
   });
 }
 

@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { MouseEvent as ReactMouseEvent } from "react";
 import type { PlayStage } from "../types";
+import { playSoundEvent } from "../sound-player";
 import { Mascot } from "./Mascot";
 import "./journey-map.css";
 
@@ -289,6 +290,7 @@ export function JourneyMap({ stages, completedItemIds, onOpenStage, equippedItem
                   aria-disabled={row.status === "locked" ? true : undefined}
                   onClick={(event) => {
                     if (row.status === "locked") {
+                      playSoundEvent("nav.locked");
                       nudge(row.stage.id, event);
                       return;
                     }

@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { ExercisePlayer, speakArabic } from "@dyslexia/exercise-engine";
 import type { AnswerResult } from "@dyslexia/exercise-engine";
 import { ApiError, submitPlayAttempt } from "../api";
-import { playAppSound } from "../app-sounds";
+import { playSoundEvent } from "../sound-player";
 import { newClientId } from "../client-id";
 import { PageHeader } from "../components/PageHeader";
 import type { PlayAttemptResult, PlayStageItem } from "../types";
@@ -120,11 +120,19 @@ export function ExerciseRunner({
       return;
     }
     setResult(answerResult);
-    playAppSound(answerResult.correct ? "CELEBRATION_CORRECT" : "ENCOURAGEMENT_RETRY");
+    playSoundEvent(answerResult.correct ? "answer.correct" : "answer.retry");
     const key = attemptRef.current;
     void submitAttempt(answerResult, sessionRef.current).then((submitted) => {
       if (submitted !== null && submitted.correct && attemptRef.current === key) {
         setEarned({ stars: submitted.stars, newBadges: submitted.newBadges });
+        // The badge fanfare queues AFTER the correct sound: it never cuts it off.
+        if (submitted.newBadges.length > 0) {
+          window.setTimeout(() => {
+            if (attemptRef.current === key) {
+              playSoundEvent("badge.earned");
+            }
+          }, 1200);
+        }
       }
     });
   };
@@ -206,7 +214,10 @@ export function ExerciseRunner({
               <button
                 type="button"
                 className={result.correct ? "big-button" : "big-button secondary"}
-                onClick={() => onDone(result.correct)}
+                onClick={() => {
+                  playSoundEvent("nav.next");
+                  onDone(result.correct);
+                }}
               >
                 التالي
               </button>

@@ -1,7 +1,11 @@
-import { Injectable, NotFoundException, OnModuleInit } from '@nestjs/common';
+import { BadRequestException, Injectable, OnModuleInit } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { AssetsService } from '../assets/assets.service';
-import { KNOWN_APP_SOUND_KEYS } from './app-sound-keys';
+import { SOUND_EVENTS, soundEventDef } from '@dyslexia/sound-events';
+
+const SOUND_INCLUDE = {
+  clips: { orderBy: { createdAt: 'asc' as const }, include: { asset: true } },
+} as const;
 
 @Injectable()
 export class SoundsService implements OnModuleInit {
@@ -10,90 +14,132 @@ export class SoundsService implements OnModuleInit {
     private readonly assets: AssetsService,
   ) {}
 
-  /** Seed any missing canonical slots (idempotent). */
+  /** One slot per catalog entry (idempotent; admin edits are never reset). */
   async onModuleInit(): Promise<void> {
-    for (const def of KNOWN_APP_SOUND_KEYS) {
-      await this.prisma.appSound.upsert({
+    for (const def of SOUND_EVENTS) {
+      await this.prisma.soundEvent.upsert({
         where: { key: def.key },
         update: {},
         create: {
           key: def.key,
+          group: def.group,
           label: def.label,
-          textFallback: def.defaultText,
+          description: def.description,
+          ttsText: def.ttsDefault,
         },
       });
     }
+    // Slots for keys that left the catalog (e.g. carried-over legacy rows)
+    // would never fire again — drop them so the admin shows only real slots.
+    await this.prisma.soundEvent.deleteMany({
+      where: { key: { notIn: SOUND_EVENTS.map((event) => event.key) } },
+    });
   }
 
   async listForAdmin() {
-    const rows = await this.prisma.appSound.findMany({
-      orderBy: { key: 'asc' },
-      include: { asset: true },
+    const rows = await this.prisma.soundEvent.findMany({
+      orderBy: [{ group: 'asc' }, { key: 'asc' }],
+      include: SOUND_INCLUDE,
     });
     return Promise.all(
       rows.map(async (row) => ({
         key: row.key,
+        group: row.group,
         label: row.label,
-        textFallback: row.textFallback,
-        updatedAt: row.updatedAt,
-        asset: row.asset
-          ? {
-              id: row.asset.id,
-              mimeType: row.asset.mimeType,
-              sizeBytes: row.asset.sizeBytes,
-              url: await this.assets.presignedGetUrl(row.asset.storageKey),
-            }
-          : null,
+        description: row.description,
+        enabled: row.enabled,
+        volume: row.volume,
+        ttsText: row.ttsText,
+        clips: await Promise.all(
+          row.clips.map(async (clip) => ({
+            id: clip.id,
+            url: await this.assets.presignedGetUrl(clip.asset.storageKey),
+            mimeType: clip.asset.mimeType,
+            sizeBytes: clip.asset.sizeBytes,
+            createdAt: clip.createdAt,
+          })),
+        ),
       })),
     );
   }
 
   async update(
     key: string,
-    dto: { assetId?: string | null; textFallback?: string; label?: string },
+    dto: { enabled?: boolean; volume?: number; ttsText?: string | null },
   ) {
-    const def = KNOWN_APP_SOUND_KEYS.find((k) => k.key === key);
-    const existing = await this.prisma.appSound.findUnique({ where: { key } });
-    if (!def && !existing) {
-      throw new NotFoundException(`Unknown platform sound key: ${key}`);
+    await this.requireSlot(key);
+    if (dto.volume !== undefined && (dto.volume < 0 || dto.volume > 100)) {
+      throw new BadRequestException('volume must be 0–100');
     }
-    if (dto.assetId) {
-      const asset = await this.prisma.asset.findUnique({ where: { id: dto.assetId } });
-      if (!asset || !asset.mimeType.startsWith('audio/')) {
-        throw new NotFoundException('assetId must reference an AUDIO asset');
-      }
-    }
-    return this.prisma.appSound.upsert({
+    await this.prisma.soundEvent.update({
       where: { key },
-      update: {
-        ...(dto.assetId !== undefined && { assetId: dto.assetId }),
-        ...(dto.textFallback !== undefined && { textFallback: dto.textFallback }),
-        ...(dto.label !== undefined && { label: dto.label }),
-      },
-      create: {
-        key,
-        label: dto.label ?? def?.label ?? key,
-        textFallback: dto.textFallback ?? def?.defaultText ?? '',
-        assetId: dto.assetId ?? null,
+      data: {
+        enabled: dto.enabled,
+        volume: dto.volume,
+        // null / empty clears the fallback: the slot goes fully silent.
+        ttsText: dto.ttsText === undefined ? undefined : dto.ttsText?.trim() || null,
       },
     });
+    return this.getForAdmin(key);
   }
 
-  /** Child-app shape: key → playable URL (null = use TTS) + fallback text. */
-  async soundsForApp(): Promise<Record<string, { url: string | null; text: string }>> {
-    const rows = await this.prisma.appSound.findMany({ include: { asset: true } });
-    const out: Record<string, { url: string | null; text: string }> = {};
-    for (const def of KNOWN_APP_SOUND_KEYS) {
-      out[def.key] = { url: null, text: def.defaultText };
+  async addClip(key: string, assetId: string) {
+    await this.requireSlot(key);
+    await this.assets.assertAudioAsset(assetId);
+    const clip = await this.prisma.soundEventClip
+      .create({ data: { eventId: (await this.slotId(key))!, assetId } })
+      .catch(() => {
+        throw new BadRequestException('That audio file is already bound to a sound event');
+      });
+    return { id: clip.id };
+  }
+
+  async removeClip(key: string, clipId: string): Promise<void> {
+    await this.requireSlot(key);
+    const deleted = await this.prisma.soundEventClip
+      .deleteMany({ where: { id: clipId, event: { key } } })
+      .catch(() => ({ count: 0 }));
+    if (deleted.count === 0) {
+      await this.requireSlot(key); // keep the 404 semantics for unknown ids
+      throw new BadRequestException('Clip not found on this sound event');
     }
-    for (const row of rows) {
-      out[row.key] = {
-        url: row.asset
-          ? await this.assets.presignedGetUrl(row.asset.storageKey)
-          : null,
-        text: row.textFallback,
-      };
+  }
+
+  private async getForAdmin(key: string) {
+    const rows = await this.listForAdmin();
+    return rows.find((row) => row.key === key);
+  }
+
+  private async slotId(key: string): Promise<string | undefined> {
+    const row = await this.prisma.soundEvent.findUnique({ where: { key }, select: { id: true } });
+    return row?.id;
+  }
+
+  private async requireSlot(key: string): Promise<void> {
+    if (soundEventDef(key) === undefined && (await this.slotId(key)) === undefined) {
+      throw new BadRequestException(`Unknown sound event: ${key}`);
     }
+  }
+
+  /** Child-app payload: per key, whether it plays, its clips and fallback text. */
+  async soundsForApp() {
+    const rows = await this.prisma.soundEvent.findMany({ include: SOUND_INCLUDE });
+    const out: Record<
+      string,
+      { enabled: boolean; volume: number; clips: string[]; ttsText: string | null }
+    > = {};
+    await Promise.all(
+      rows.map(async (row) => {
+        out[row.key] = {
+          enabled: row.enabled,
+          volume: row.volume,
+          clips: await Promise.all(
+            row.clips.map(async (clip) => this.assets.presignedGetUrl(clip.asset.storageKey)),
+          ),
+          ttsText: row.ttsText,
+        };
+      }),
+    );
     return out;
   }
 }

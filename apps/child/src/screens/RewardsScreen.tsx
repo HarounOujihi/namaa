@@ -3,7 +3,7 @@ import { ApiError, equipPlayReward, getPlayRewards, purchasePlayReward } from ".
 import type { PlayRewardItem, PlayRewards } from "../types";
 import { Mascot } from "../components/Mascot";
 import { PageHeader } from "../components/PageHeader";
-import { playAppSound } from "../app-sounds";
+import { playSoundEvent } from "../sound-player";
 import "./rewards-screen.css";
 
 interface RewardsScreenProps {
@@ -92,9 +92,10 @@ export function RewardsScreen({ token, childId, onRewardsLoaded, onAuthExpired, 
     void request
       .then(async () => {
         if (action === "purchase") {
-          playAppSound("CELEBRATION_CORRECT");
+          playSoundEvent("shop.purchase");
           setStatus({ kind: "celebrate", message: "رائع! عنصر جديد لك 🎁" });
         } else {
+          playSoundEvent("shop.equip");
           setStatus({ kind: "note", message: "البومة ترتديه الآن ✨" });
         }
         await loadRewards(true);

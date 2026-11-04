@@ -1,6 +1,7 @@
 import { useCallback } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import type { Location } from "react-router-dom";
+import { playSoundEvent } from "./sound-player";
 
 /**
  * In-app forward navigations carry the screen they came from, so a header's
@@ -46,6 +47,7 @@ export function useBack(parent: string): () => void {
   const navigate = useNavigate();
   const location = useLocation();
   return useCallback((): void => {
+    playSoundEvent("nav.back");
     if (backToOf(location) === parent) {
       void navigate(-1);
       return;

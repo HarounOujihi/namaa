@@ -306,26 +306,32 @@ export interface AssetUploadResult {
   url: string;
 }
 
-// Platform sounds (admin-manageable app audio with TTS fallback)
-export interface AppSoundAsset {
+// Sound events (admin-managed moments with alternate clips and TTS fallback)
+export interface SoundEventClip {
   id: string;
+  url: string;
   mimeType: string;
   sizeBytes: number;
-  url: string;
+  createdAt: string;
 }
 
-export interface AppSound {
+export interface AdminSoundEvent {
   key: string;
+  group: string;
   label: string;
-  textFallback: string;
-  updatedAt: string;
-  asset: AppSoundAsset | null;
+  description: string;
+  enabled: boolean;
+  /** 0–100 */
+  volume: number;
+  /** null = fully silent when no clips */
+  ttsText: string | null;
+  clips: SoundEventClip[];
 }
 
-export interface AppSoundUpdatePayload {
-  assetId?: string | null;
-  textFallback?: string;
-  label?: string;
+export interface AdminSoundEventUpdatePayload {
+  enabled?: boolean;
+  volume?: number;
+  ttsText?: string | null;
 }
 
 // ---------- Diagnostic assessments ----------

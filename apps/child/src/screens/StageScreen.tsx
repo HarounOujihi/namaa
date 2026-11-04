@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import type { PlayRecommendation, PlayStage, PlayStageItem } from "../types";
-import { speak } from "../speech";
+import { speakArabic } from "@dyslexia/exercise-engine";
 import { PageHeader } from "../components/PageHeader";
 
 interface StageScreenProps {
@@ -60,7 +60,7 @@ export function StageScreen({
           type="button"
           className="item-card recommendation"
           onClick={() => {
-            speak(recommendation.exercise.title);
+            speakArabic(recommendation.exercise.title);
             onOpenRecommendation({
               id: `recommendation-${recommendation.exercise.id}`,
               order: 0,
@@ -106,7 +106,7 @@ export function StageScreen({
                 className={done ? "item-card is-done" : "item-card"}
                 aria-label={done ? `${exercise.title} — أكملت هذا النشاط` : undefined}
                 onClick={() => {
-                  speak(exercise.title);
+                  speakArabic(exercise.title);
                   onOpenItem(item);
                 }}
               >

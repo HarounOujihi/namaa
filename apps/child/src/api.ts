@@ -1,5 +1,9 @@
 import type {
-  AppSoundsMap,
+  PlayEquipResult,
+  PlayPurchaseResult,
+  PlayRewards,
+  PlayRoadmapsResponse,
+  PlaySoundsPayload,
   AuthResponse,
   Child,
   CreateChildInput,
@@ -9,10 +13,6 @@ import type {
   PlayAssessmentAttemptResult,
   PlayAttemptInput,
   PlayAttemptResult,
-  PlayEquipResult,
-  PlayPurchaseResult,
-  PlayRewards,
-  PlayRoadmapsResponse,
   RedeemInviteResponse,
   UpdateChildInput,
   PlayRecommendation,
@@ -195,10 +195,8 @@ export function equipPlayReward(
   });
 }
 
-export function getAppSounds(token: string): Promise<AppSoundsMap> {
-  return request<AppSoundsMap>("/play/sounds", { token }).then(
-    (body: unknown) => (body as { sounds: AppSoundsMap }).sounds,
-  );
+export function getPlaySounds(token: string): Promise<PlaySoundsPayload> {
+  return request<{ sounds: PlaySoundsPayload }>("/play/sounds", { token }).then((body) => body.sounds);
 }
 
 export function getRecommendations(token: string, childId: string): Promise<PlayRecommendation[]> {

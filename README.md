@@ -78,6 +78,7 @@ apps/
 packages/
   exercise-core/     Shared types, answer evaluators, Arabic text utilities (vitest)
   exercise-engine/   Dependency-free React renderers for the 7 exercise types
+  sound-events/      Catalog of named sound moments (admin slots + playback keys)
 ```
 
 ## Key flows

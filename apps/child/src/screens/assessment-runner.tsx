@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { ExercisePlayer } from "@dyslexia/exercise-engine";
 import type { AnswerResult } from "@dyslexia/exercise-engine";
 import { ApiError, submitPlayAssessmentAttempt } from "../api";
-import { playAppSound } from "../app-sounds";
+import { playSoundEvent } from "../sound-player";
 import { newClientId } from "../client-id";
 import type { PlayAssessmentAttemptAnswer, PlayAssessmentItem } from "../types";
 import { Mascot } from "../components/Mascot";
@@ -45,12 +45,12 @@ export function AssessmentRunner({
   const nextButtonRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
-    playAppSound("WELCOME");
+    playSoundEvent("app.welcome");
   }, []);
 
   useEffect(() => {
     if (phase === "closing") {
-      playAppSound("CELEBRATION_CORRECT");
+      playSoundEvent("assessment.done");
     }
   }, [phase]);
 

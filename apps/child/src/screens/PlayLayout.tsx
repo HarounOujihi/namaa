@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import type { ReactNode } from "react";
 import { Navigate, Outlet, matchPath, useLocation, useNavigate, useOutletContext } from "react-router-dom";
 import {
   ApiError,
@@ -12,7 +13,7 @@ import {
 } from "../api";
 import { loadActiveChildId } from "../auth";
 import { useSignedIn } from "../auth-context";
-import { loadAppSounds, playAppSound } from "../app-sounds";
+import { initChildSounds, playSoundEvent, unlockAudio } from "../sound-player";
 import { ChildSettingsDialog } from "../components/ChildSettingsDialog";
 import { PageHeader } from "../components/PageHeader";
 import { pathOf, withNext } from "../navigation";
@@ -126,6 +127,36 @@ interface PlaySessionProps {
   onAuthExpired: () => void;
 }
 
+/** The soft screen-time goodnight screen; mounts once with its own sound moment. */
+function GoodnightScreen({
+  onContinue,
+  onParentSettings,
+  showSettings,
+}: {
+  onContinue: () => void;
+  onParentSettings: () => void;
+  showSettings: ReactNode;
+}) {
+  useEffect(() => {
+    playSoundEvent("system.goodnight");
+  }, []);
+  return (
+    <main className="screen child-home">
+      <div className="card assessment-banner" style={{ maxWidth: 420, marginTop: 80 }}>
+        <h1 className="assessment-banner-title">🌙 انتهى وقت الرحلة لهذا اليوم</h1>
+        <p className="assessment-banner-subtitle">استرح الآن — نلتقي بمغامرة جديدة غدًا!</p>
+        <button type="button" className="big-button" onClick={onContinue}>
+          إلى اللقاء 👋
+        </button>
+        <button type="button" className="goodnight-parent-link" onClick={onParentSettings}>
+          ولي الأمر: تعديل الحد اليومي
+        </button>
+      </div>
+      {showSettings}
+    </main>
+  );
+}
+
 /** One child's play session: data, rewards, screen time and the goodnight screen around the play routes. */
 function PlaySession({ child, token, onAuthExpired }: PlaySessionProps) {
   const navigate = useNavigate();
@@ -218,9 +249,11 @@ function PlaySession({ child, token, onAuthExpired }: PlaySessionProps) {
   }, [loadHomeData]);
 
   useEffect(() => {
-    // Wait for the sounds map so a bound asset actually plays instead of
-    // racing the fetch and silently no-op-ing.
-    void loadAppSounds(token).then(() => playAppSound("WELCOME"));
+    // Register the iOS audio unlock (once per document), then wait for the
+    // sound-event slots so a bound asset actually plays instead of racing
+    // the fetch and silently no-op-ing.
+    unlockAudio();
+    void initChildSounds(token).then(() => playSoundEvent("app.welcome"));
   }, [token]);
 
   useEffect(() => {
@@ -291,7 +324,7 @@ function PlaySession({ child, token, onAuthExpired }: PlaySessionProps) {
       const playable = playableItems(stage);
       const isLast = playable.every((candidate) => candidate.order <= item.order);
       if (isLast && playable.length > 0 && playable.every((candidate) => candidate.completed || nextDone.has(candidate.id))) {
-        playAppSound("STAGE_COMPLETE");
+        playSoundEvent("stage.complete");
         // The map should welcome the child at the next stop when they come
         // back: pull fresh server completion and unlock flags in the
         // background without flashing a loading state over the journey.
@@ -303,27 +336,21 @@ function PlaySession({ child, token, onAuthExpired }: PlaySessionProps) {
 
   if (dailyLimitReached) {
     return (
-      <main className="screen child-home">
-        <div className="card assessment-banner" style={{ maxWidth: 420, marginTop: 80 }}>
-          <h1 className="assessment-banner-title">🌙 انتهى وقت الرحلة لهذا اليوم</h1>
-          <p className="assessment-banner-subtitle">استرح الآن — نلتقي بمغامرة جديدة غدًا!</p>
-          <button type="button" className="big-button" onClick={() => void navigate(CHILDREN_PATH)}>
-            إلى اللقاء 👋
-          </button>
-          <button type="button" className="goodnight-parent-link" onClick={() => setShowLimitDialog(true)}>
-            ولي الأمر: تعديل الحد اليومي
-          </button>
-        </div>
-        {showLimitDialog ? (
-          <ChildSettingsDialog
-            token={token}
-            child={child}
-            onAuthExpired={onAuthExpired}
-            onClose={() => setShowLimitDialog(false)}
-            onSaved={reloadSettings}
-          />
-        ) : null}
-      </main>
+      <GoodnightScreen
+        onContinue={() => void navigate(CHILDREN_PATH)}
+        onParentSettings={() => setShowLimitDialog(true)}
+        showSettings={
+          showLimitDialog ? (
+            <ChildSettingsDialog
+              token={token}
+              child={child}
+              onAuthExpired={onAuthExpired}
+              onClose={() => setShowLimitDialog(false)}
+              onSaved={reloadSettings}
+            />
+          ) : null
+        }
+      />
     );
   }
 

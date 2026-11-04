@@ -153,7 +153,7 @@ No leaderboards, no comparisons between children — progress is only ever compa
 - **Numbers & forms**: all numbers use Western digits (123), in the child app and the parent/specialist portal. Every form confirm button is green, a destructive confirm is red, cancel is a neutral outlined button.
 - **Browser support** (shared links open on old phones and inside WhatsApp/Facebook): browsers since ~2018 (Chrome 64, iOS 12) get the regular bundle; older ones (back to Chrome 49 / Android 5, iOS 10.3) automatically get a separate compatibility bundle with polyfills (`@vitejs/plugin-legacy`), and the CSS is lowered for them (LightningCSS + `@supports not` fallbacks for `min()/clamp()` and `aspect-ratio`). The page is never blank: `index.html` shows the owl + "جارٍ التحميل…" from the first byte, switches to "افتح الرابط في Chrome أو Safari بعد تحديثه" with a retry button if the browser can't run the app (or after 20 s), and an app-wide error boundary shows a calm recovery screen for unexpected errors.
 - **Stage screen**: "✓ x من y" progress and a ✓ on every activity already passed **in this roadmap** (from the server, so it survives reloads).
-- **Play**: exercises render through the engine with audio assets first, Arabic TTS fallback. A wrong answer offers "🔁 حاول مرة أخرى" (a fresh recorded attempt) or "التالي"; only a correct answer marks the activity done. Positive-only feedback everywhere; platform sounds (welcome / celebration / retry / stage complete) are admin-manageable with TTS fallback.
+- **Play**: exercises render through the engine with audio assets first, Arabic TTS fallback. A wrong answer offers "🔁 حاول مرة أخرى" (a fresh recorded attempt) or "التالي"; only a correct answer marks the activity done. Positive-only feedback everywhere.
 - **Screen time**: the parent sets a daily limit (5–480 min). The child app tracks minutes per day and shows a gentle goodnight screen ("🌙 انتهى وقت الرحلة لهذا اليوم") when reached — advisory in-app, never a hard lock mid-flow.
 
 ---
@@ -165,7 +165,7 @@ No leaderboards, no comparisons between children — progress is only ever compa
 - **Lifecycle**: Draft → Validate → Publish → Archive. Published versions are frozen; "New version" clones into an editable draft.
 - **Roadmap categories** (`/roadmap-categories`): create/edit/delete/reorder categories with cover upload or library pick. Roadmap cards show cover, category and a **"Draft only — hidden from children"** warning until a version is published; "Edit details" sets name, description, category, cover and order.
 - **Assets**: uploads live in S3-compatible storage (MinIO locally); configs store asset IDs, URLs are presigned per session. Filenames are preserved for human recognition in pickers.
-- **Platform sounds**: four admin-manageable slots (welcome / celebration / retry / stage-complete), each with an Arabic TTS fallback text.
+- **Sound events**: every app moment (navigation, feedback, rewards, system — the catalog is `packages/sound-events`) is one admin-managed slot with alternate recordings, an on/off switch, a volume and an optional Arabic TTS fallback text (empty = fully silent). Adding a new moment = one catalog entry + firing its key; the slot then appears in the admin. Slots with no audio are silent unless a fallback text is kept.
 
 ---
 

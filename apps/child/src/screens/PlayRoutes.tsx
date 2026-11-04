@@ -26,7 +26,7 @@ import {
   roadmapPath,
   stagePath,
 } from "../play-views";
-import { speak } from "../speech";
+import { flushVoice, playSoundEvent } from "../sound-player";
 import type { PlayRoadmapSummary, PlayStageItem } from "../types";
 import { AssessmentRunner } from "./assessment-runner";
 import { ExerciseRunner } from "./ExerciseRunner";
@@ -83,9 +83,8 @@ function useOpenRoadmap(): (roadmapId: string) => void {
   const navigate = useNavigate();
   const location = useLocation();
   return (roadmapId) => {
-    const roadmap = findRoadmap(library, roadmapId);
-    if (roadmap !== null) {
-      speak(roadmap.name);
+    if (findRoadmap(library, roadmapId) === null) {
+      return;
     }
     void navigate(roadmapPath(roadmapId), { state: backState(pathOf(location)) });
   };
@@ -98,6 +97,14 @@ export function PlayHomeRoute() {
   const location = useLocation();
   const openRoadmap = useOpenRoadmap();
   const home = playHome(library);
+
+  // The library home shows the categories page (or one category) — its own moment.
+  const isCategorySurface = !loading && home.kind === "categories" || !loading && home.kind === "category";
+  useEffect(() => {
+    if (isCategorySurface) {
+      playSoundEvent("nav.category");
+    }
+  }, [isCategorySurface]);
 
   if (home.kind === "journey" && !loading) {
     // Keep the entry's back state: the journey's parent is then the picker, like /play's.
@@ -167,6 +174,10 @@ export function CategoryRoute() {
   const { child, library, progressOf, activeRoadmapId } = usePlay();
   const { categoryId = "" } = useParams();
   const openRoadmap = useOpenRoadmap();
+    useEffect(() => flushVoice, []);
+useEffect(() => {
+    playSoundEvent("nav.category");
+  }, []);
   const bucket = findCategoryBucket(library, categoryId);
   if (bucket === null) {
     return <Navigate to={PLAY_PATH} replace />;
@@ -200,6 +211,11 @@ export function JourneyRoute() {
     tabsRef.current?.querySelector(".is-active")?.scrollIntoView({ block: "nearest", inline: "center" });
   }, [roadmapId]);
 
+    useEffect(() => flushVoice, []);
+useEffect(() => {
+    playSoundEvent("nav.roadmap");
+  }, []);
+
   if (roadmap === null) {
     return <Navigate to={PLAY_PATH} replace />;
   }
@@ -229,7 +245,6 @@ export function JourneyRoute() {
               className={sibling.id === roadmap.id ? "roadmap-tab is-active" : "roadmap-tab"}
               aria-current={sibling.id === roadmap.id ? "true" : undefined}
               onClick={() => {
-                speak(sibling.name);
                 // Siblings share one parent: swap in place so back still leads there.
                 void navigate(roadmapPath(sibling.id), { replace: true, state: location.state });
               }}
@@ -261,7 +276,6 @@ export function JourneyRoute() {
           completedItemIds={completedByRoadmap.get(roadmap.id) ?? NO_COMPLETED_ITEMS}
           equippedItem={equipped !== undefined ? { code: equipped.code, color: equipped.color } : null}
           onOpenStage={(stage) => {
-            speak(stage.name);
             void navigate(stagePath(roadmap.id, stage.order), { state: backState(roadmapPath(roadmap.id)) });
           }}
         />
@@ -275,6 +289,10 @@ export function StageRoute() {
   const { library, completedByRoadmap, recommendations } = usePlay();
   const { roadmapId = "", stageOrder } = useParams();
   const navigate = useNavigate();
+    useEffect(() => flushVoice, []);
+useEffect(() => {
+    playSoundEvent("nav.stage");
+  }, []);
   const resolution = resolveStage(library, roadmapId, parseOrder(stageOrder), completedByRoadmap);
   if (resolution.kind === "no-roadmap") {
     return <Navigate to={PLAY_PATH} replace />;
@@ -329,6 +347,20 @@ export function ActivityRoute() {
   const navigate = useNavigate();
   const location = useLocation();
   const resolution = resolveStage(library, roadmapId, parseOrder(stageOrder), completedByRoadmap);
+  const activityOrder = parseOrder(itemOrder);
+  const activityItemId =
+    resolution.kind !== "open"
+      ? null
+      : itemOrder === PRACTICE_ACTIVITY
+        ? "practice"
+        : activityOrder === null
+          ? null
+          : (findPlayableItem(resolution.stage, activityOrder)?.id ?? null);
+  useEffect(() => {
+    if (activityItemId !== null) {
+      playSoundEvent("nav.activity");
+    }
+  }, [activityItemId]);
   const stageParent =
     resolution.kind === "open" ? stagePath(resolution.roadmap.id, resolution.stage.order) : roadmapPath(roadmapId);
   const backToStage = useBack(stageParent);
@@ -381,6 +413,11 @@ export function ActivityRoute() {
 export function RewardsRoute() {
   const { child, token, onRewardsLoaded, onAuthExpired } = usePlay();
   const location = useLocation();
+    useEffect(() => flushVoice, []);
+  useEffect(() => flushVoice, []);
+useEffect(() => {
+    playSoundEvent("nav.rewards");
+  }, []);
   return (
     <RewardsScreen
       token={token}

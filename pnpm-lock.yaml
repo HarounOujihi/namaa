@@ -90,6 +90,9 @@ importers:
       '@dyslexia/exercise-core':
         specifier: workspace:^
         version: link:../../packages/exercise-core
+      '@dyslexia/sound-events':
+        specifier: workspace:^
+        version: link:../../packages/sound-events
       '@nestjs/common':
         specifier: ^11.0.0
         version: 11.2.3(class-transformer@0.5.1)(class-validator@0.14.4)(reflect-metadata@0.2.2)(rxjs@7.8.2)
@@ -178,6 +181,9 @@ importers:
       '@dyslexia/exercise-engine':
         specifier: workspace:*
         version: link:../../packages/exercise-engine
+      '@dyslexia/sound-events':
+        specifier: workspace:^
+        version: link:../../packages/sound-events
       react:
         specifier: ^19.0.0
         version: 19.2.8
@@ -310,6 +316,15 @@ importers:
       react:
         specifier: ^19.0.0
         version: 19.2.8
+      typescript:
+        specifier: ^5.7.0
+        version: 5.9.3
+
+  packages/sound-events:
+    devDependencies:
+      esbuild:
+        specifier: ^0.28.2
+        version: 0.28.2
       typescript:
         specifier: ^5.7.0
         version: 5.9.3

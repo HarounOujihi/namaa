@@ -454,11 +454,45 @@ model Asset {
   createdAt  DateTime      @default(now())
 
   childAvatarsUsing ChildProfile[]
-  appSounds        AppSound[]
-  roadmapCovers    Roadmap[]         @relation("RoadmapCover")
+  soundEventClips   SoundEventClip[]
+  roadmapCovers     Roadmap[]         @relation("RoadmapCover")
   categoryCovers   RoadmapCategory[] @relation("RoadmapCategoryCover")
 
   @@map("assets")
+}
+
+// One admin-managed slot per entry in @dyslexia/sound-events. A slot with no
+// clips is silent (or speaks ttsText when the admin kept a text fallback).
+model SoundEvent {
+  id          String   @id @default(cuid())
+  key         String   @unique
+  group       String
+  label       String
+  description String
+  ttsText     String?
+  enabled     Boolean  @default(true)
+  // 0–100; clips use it as HTMLAudioElement volume, TTS as utterance volume.
+  volume      Int      @default(100)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  clips SoundEventClip[]
+
+  @@map("sound_events")
+}
+
+// Alternate recordings for one sound event; playback picks one at random so
+// the same celebration is not heard every time.
+model SoundEventClip {
+  id        String   @id @default(cuid())
+  eventId   String
+  event     SoundEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  assetId   String   @unique
+  asset     Asset    @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@index([eventId])
+  @@map("sound_event_clips")
 }
 
 // =========================================================================
@@ -776,23 +810,4 @@ model ChildPlanOverride {
 
   @@unique([childId, exerciseId])
   @@map("child_plan_overrides")
-}
-
-// =========================================================================
-// PLATFORM SOUNDS
-// Admin-manageable app-level audio (welcome, celebration, retry
-// encouragement, stage complete). Falls back to TTS via textFallback when
-// no asset is bound. Keys are code constants — see KNOWN_APP_SOUND_KEYS.
-// =========================================================================
-
-model AppSound {
-  id          String   @id @default(cuid())
-  key         String   @unique // WELCOME, CELEBRATION_CORRECT, ENCOURAGEMENT_RETRY, STAGE_COMPLETE
-  label       String
-  assetId     String?
-  asset       Asset?   @relation(fields: [assetId], references: [id])
-  textFallback String
-  updatedAt   DateTime @updatedAt
-
-  @@map("app_sounds")
 }

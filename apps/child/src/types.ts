@@ -224,13 +224,15 @@ export interface PlayAssessmentAttemptResult {
   duplicate: boolean;
 }
 
-// Platform sounds: url null means the app falls back to TTS of `text`
-export interface AppSoundEntry {
-  url: string | null;
-  text: string;
+// Sound events: the admin-managed slot per moment; clips are presigned URLs
+export interface ChildSound {
+  enabled: boolean;
+  volume: number;
+  clips: string[];
+  ttsText: string | null;
 }
 
-export type AppSoundsMap = Record<string, AppSoundEntry>;
+export type PlaySoundsPayload = Record<string, ChildSound>;
 
 // Progression engine: a gentler same-skill activity offered after repeated failure
 export interface PlayRecommendation {

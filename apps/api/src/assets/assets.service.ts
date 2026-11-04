@@ -93,6 +93,14 @@ export class AssetsService implements OnModuleInit {
     }
   }
 
+  /** Throws 400 unless `assetId` is an existing AUDIO asset (sound events). */
+  async assertAudioAsset(assetId: string): Promise<void> {
+    const asset = await this.prisma.asset.findUnique({ where: { id: assetId }, select: { type: true } });
+    if (asset?.type !== AssetType.AUDIO) {
+      throw new BadRequestException('assetId must reference an AUDIO asset');
+    }
+  }
+
   async presignedGetUrl(storageKey: string): Promise<string> {
     try {
       return await getSignedUrl(

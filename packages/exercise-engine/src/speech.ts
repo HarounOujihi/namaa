@@ -90,13 +90,29 @@ export function cancelSpeech(): void {
 }
 
 /**
- * Delayed narration so host-spoken exercise instructions land first, then the
- * exercise's own prompt/question follows. Returns a canceler for effects.
+ * Delayed content narration: the host-spoken instructions land first, then
+ * the exercise's own prompt/question is APPENDED to the speech queue (it no
+ * longer cancels what is playing — previously it cut the instructions off
+ * after 400 ms). Returns a canceler for effects.
  */
 export function speakDelayed(texts: readonly string[], delayMs = 400): () => void {
   if (!texts.some((text) => text.length > 0)) {
     return () => undefined;
   }
-  const timer = setTimeout(() => speakArabicSequence(texts), delayMs);
+  const timer = setTimeout(() => {
+    const engine = synthesis();
+    if (engine === null) {
+      return;
+    }
+    try {
+      for (const text of texts) {
+        if (text.length > 0) {
+          engine.speak(utterance(text));
+        }
+      }
+    } catch {
+      // Same tolerance as speakArabic.
+    }
+  }, delayMs);
   return () => clearTimeout(timer);
 }

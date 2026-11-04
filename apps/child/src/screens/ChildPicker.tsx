@@ -11,7 +11,7 @@ import { AddChildDialog } from "../components/AddChildDialog";
 import { EditChildDialog } from "../components/EditChildDialog";
 import { InviteCodeDialog } from "../components/InviteCodeDialog";
 import { RedeemInviteDialog } from "../components/RedeemInviteDialog";
-import { speak } from "../speech";
+import { playSoundEvent, initChildSounds } from "../sound-player";
 
 type PickerDialog =
   | { kind: "none" }
@@ -52,8 +52,13 @@ export function ChildPicker() {
     void refreshChildren();
   }, [refreshChildren]);
 
+  // Sounds load before the play session so the pick moment itself can sound.
+  useEffect(() => {
+    void initChildSounds(auth.accessToken);
+  }, [auth.accessToken]);
+
   const handleCardTap = (child: Child): void => {
-    speak(`أهلًا ${child.fullName}`);
+    playSoundEvent("child.picked");
     persistActiveChildId(child.id);
     void navigate(safeNext(params.get("next")) ?? PLAY_PATH, { state: backState(CHILDREN_PATH) });
   };
