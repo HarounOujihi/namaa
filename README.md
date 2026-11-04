@@ -19,7 +19,7 @@ Super Admin → CMS (apps/admin) → Skills / Roadmap / Exercise Types / Exercis
 | Piece | Tech |
 |---|---|
 | Backend | NestJS 11 + Prisma 6, PostgreSQL (JSONB exercise configs), S3-compatible storage (MinIO in dev) |
-| Child app | Vite + React 19 — Arabic-only, RTL, touch-first, plain CSS, speech/audio with TTS fallback |
+| Child app | Vite + React 19 — Arabic-only, RTL, touch-first, plain CSS, admin-managed sound events (audio only, no TTS) |
 | Admin CMS | Vite + React 19 + shadcn/ui (Base UI) + Tailwind v4 — English, internal tool |
 | Parent/Specialist portal | Next.js 15 + shadcn/ui + next-intl — **ar / en / fr** with live RTL⇄LTR |
 | Shared packages | `exercise-core` (types, evaluators, Arabic text utils — 32 unit tests), `exercise-engine` (7 exercise renderers) |
@@ -152,7 +152,7 @@ All migrations are applied (including `roadmap_categories_progress`) and the dat
 | `S3_ENDPOINT` | `https://s3.mahd.cloud/mahd` |
 | `S3_BUCKET` | `pub-sawi` |
 
-Assets (exercise audio/images, avatars, platform sounds) are stored as **keys only** — presigned URLs are generated per request. Removing storage doesn't break the app: the engine falls back to Arabic TTS and emoji avatars.
+Assets (exercise audio/images, avatars, sound-event clips) are stored as **keys only** — presigned URLs are generated per request. Removing storage doesn't break the app: audio moments simply stay silent and avatars fall back to emoji.
 
 ### Redeploying
 

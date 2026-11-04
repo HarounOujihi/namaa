@@ -25,7 +25,6 @@ export class SoundsService implements OnModuleInit {
           group: def.group,
           label: def.label,
           description: def.description,
-          ttsText: def.ttsDefault,
         },
       });
     }
@@ -49,7 +48,6 @@ export class SoundsService implements OnModuleInit {
         description: row.description,
         enabled: row.enabled,
         volume: row.volume,
-        ttsText: row.ttsText,
         clips: await Promise.all(
           row.clips.map(async (clip) => ({
             id: clip.id,
@@ -65,7 +63,7 @@ export class SoundsService implements OnModuleInit {
 
   async update(
     key: string,
-    dto: { enabled?: boolean; volume?: number; ttsText?: string | null },
+    dto: { enabled?: boolean; volume?: number },
   ) {
     await this.requireSlot(key);
     if (dto.volume !== undefined && (dto.volume < 0 || dto.volume > 100)) {
@@ -76,8 +74,6 @@ export class SoundsService implements OnModuleInit {
       data: {
         enabled: dto.enabled,
         volume: dto.volume,
-        // null / empty clears the fallback: the slot goes fully silent.
-        ttsText: dto.ttsText === undefined ? undefined : dto.ttsText?.trim() || null,
       },
     });
     return this.getForAdmin(key);
@@ -121,13 +117,10 @@ export class SoundsService implements OnModuleInit {
     }
   }
 
-  /** Child-app payload: per key, whether it plays, its clips and fallback text. */
+  /** Child-app payload: per key, whether it plays and its clips. */
   async soundsForApp() {
     const rows = await this.prisma.soundEvent.findMany({ include: SOUND_INCLUDE });
-    const out: Record<
-      string,
-      { enabled: boolean; volume: number; clips: string[]; ttsText: string | null }
-    > = {};
+    const out: Record<string, { enabled: boolean; volume: number; clips: string[] }> = {};
     await Promise.all(
       rows.map(async (row) => {
         out[row.key] = {
@@ -136,7 +129,6 @@ export class SoundsService implements OnModuleInit {
           clips: await Promise.all(
             row.clips.map(async (clip) => this.assets.presignedGetUrl(clip.asset.storageKey)),
           ),
-          ttsText: row.ttsText,
         };
       }),
     );

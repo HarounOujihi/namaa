@@ -462,14 +462,13 @@ model Asset {
 }
 
 // One admin-managed slot per entry in @dyslexia/sound-events. A slot with no
-// clips is silent (or speaks ttsText when the admin kept a text fallback).
+// clips is silent — there is no text-to-speech fallback anywhere.
 model SoundEvent {
   id          String   @id @default(cuid())
   key         String   @unique
   group       String
   label       String
   description String
-  ttsText     String?
   enabled     Boolean  @default(true)
   // 0–100; clips use it as HTMLAudioElement volume, TTS as utterance volume.
   volume      Int      @default(100)

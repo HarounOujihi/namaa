@@ -1,8 +1,7 @@
-import { useEffect, useMemo } from "react";
+import { useMemo } from "react";
 import type { OrderingConfig } from "@dyslexia/exercise-core";
 import type { RendererProps } from "../contract.js";
 import { InstructionText } from "../ui.js";
-import { speakDelayed } from "../speech.js";
 import { playSoundSequence } from "../audio.js";
 import { primaryButton, stack } from "../styles.js";
 import { assetUrl, shuffle } from "../utils.js";
@@ -42,13 +41,6 @@ function SequentialAudioOrdering({ configuration, assetUrls, locked, onSubmit }:
     [configuration, assetUrls],
   );
 
-  // One free listening pass after the instructions (TTS only when no audio assets).
-  useEffect(() => {
-    if (sources.every((source) => source.audioUrl === undefined)) {
-      return speakDelayed(sources.map((source) => source.text ?? ""));
-    }
-    return undefined;
-  }, [sources]);
 
   return (
     <section style={stack}>

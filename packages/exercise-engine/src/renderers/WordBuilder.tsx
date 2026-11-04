@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from "react";
 import type { WordBuilderConfig } from "@dyslexia/exercise-core";
 import type { RendererProps } from "../contract.js";
 import { InstructionText, PlaySoundButton } from "../ui.js";
-import { speakArabic, speakDelayed } from "../speech.js";
 import { instructionText, poolGrid, poolTile, poolTileUsed, promptCard, slotTile, slotsRow, stack } from "../styles.js";
 import { assetUrl, shuffle } from "../utils.js";
 
@@ -26,13 +25,6 @@ export function WordBuilder({ configuration, assetUrls, locked, onSubmit }: Rend
     return map;
   }, [configuration]);
 
-  // Read the target word aloud once (after the host instructions).
-  useEffect(() => {
-    if (audioUrl === undefined) {
-      return speakDelayed([configuration.audio.text]);
-    }
-    return undefined;
-  }, [audioUrl, configuration.audio.text]);
 
   const allFilled = slots.every((slot) => slot !== null);
 
@@ -54,10 +46,6 @@ export function WordBuilder({ configuration, assetUrls, locked, onSubmit }: Rend
     const next = [...slots];
     next[nextEmpty] = pieceId;
     setSlots(next);
-    const pieceText = textById.get(pieceId);
-    if (pieceText !== undefined) {
-      speakArabic(pieceText);
-    }
   };
 
   const removePiece = (index: number): void => {
@@ -73,7 +61,7 @@ export function WordBuilder({ configuration, assetUrls, locked, onSubmit }: Rend
     <section style={stack}>
       <InstructionText>استمع للكلمة ثم ابنِها من القطع</InstructionText>
       <div style={{ ...promptCard, flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 16 }}>
-        <PlaySoundButton audioUrl={audioUrl} ttsText={configuration.audio.text} label="استمع إلى الكلمة" />
+        <PlaySoundButton audioUrl={audioUrl} label="استمع إلى الكلمة" />
         <p style={{ ...instructionText, alignSelf: "center", margin: 0 }}>
           اضغط قطعة لملء الفراغ التالي، واضغط فراغًا ممتلئًا لإعادة القطعة
         </p>

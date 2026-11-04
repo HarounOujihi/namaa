@@ -26,7 +26,7 @@ import {
   roadmapPath,
   stagePath,
 } from "../play-views";
-import { flushVoice, playSoundEvent } from "../sound-player";
+import { playSoundEvent } from "../sound-player";
 import type { PlayRoadmapSummary, PlayStageItem } from "../types";
 import { AssessmentRunner } from "./assessment-runner";
 import { ExerciseRunner } from "./ExerciseRunner";
@@ -174,7 +174,6 @@ export function CategoryRoute() {
   const { child, library, progressOf, activeRoadmapId } = usePlay();
   const { categoryId = "" } = useParams();
   const openRoadmap = useOpenRoadmap();
-    useEffect(() => flushVoice, []);
 useEffect(() => {
     playSoundEvent("nav.category");
   }, []);
@@ -211,7 +210,6 @@ export function JourneyRoute() {
     tabsRef.current?.querySelector(".is-active")?.scrollIntoView({ block: "nearest", inline: "center" });
   }, [roadmapId]);
 
-    useEffect(() => flushVoice, []);
 useEffect(() => {
     playSoundEvent("nav.roadmap");
   }, []);
@@ -289,7 +287,6 @@ export function StageRoute() {
   const { library, completedByRoadmap, recommendations } = usePlay();
   const { roadmapId = "", stageOrder } = useParams();
   const navigate = useNavigate();
-    useEffect(() => flushVoice, []);
 useEffect(() => {
     playSoundEvent("nav.stage");
   }, []);
@@ -413,8 +410,6 @@ export function ActivityRoute() {
 export function RewardsRoute() {
   const { child, token, onRewardsLoaded, onAuthExpired } = usePlay();
   const location = useLocation();
-    useEffect(() => flushVoice, []);
-  useEffect(() => flushVoice, []);
 useEffect(() => {
     playSoundEvent("nav.rewards");
   }, []);

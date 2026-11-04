@@ -1,8 +1,6 @@
-import { useEffect } from "react";
 import type { AudioMatchConfig } from "@dyslexia/exercise-core";
 import type { RendererProps } from "../contract.js";
 import { InstructionText, OptionButton, PlaySoundButton } from "../ui.js";
-import { speakDelayed } from "../speech.js";
 import {
   answerRow,
   optionGrid,
@@ -41,7 +39,7 @@ function WordSoundCard({
 }) {
   return (
     <div style={wordCard}>
-      <PlaySoundButton audioUrl={audioUrl} ttsText={text} label={label} />
+      <PlaySoundButton audioUrl={audioUrl} label={label} />
       {imageUrl !== undefined ? <img src={imageUrl} alt="" style={promptImage} /> : null}
       <p style={wordText}>{text}</p>
     </div>
@@ -53,13 +51,6 @@ function PairComparison({ configuration, assetUrls, locked, onSubmit }: Renderer
   const urlA = assetUrl(assetUrls, configuration.wordA.audioAssetId);
   const urlB = assetUrl(assetUrls, configuration.wordB.audioAssetId);
 
-  // Auto-narrate both words once (after host instructions) when no audio assets exist.
-  useEffect(() => {
-    if (urlA === undefined && urlB === undefined) {
-      return speakDelayed([configuration.wordA.text, configuration.wordB.text]);
-    }
-    return undefined;
-  }, [urlA, urlB, configuration.wordA.text, configuration.wordB.text]);
 
   const question =
     configuration.question === "same_first_sound"
@@ -110,13 +101,6 @@ function PairComparison({ configuration, assetUrls, locked, onSubmit }: Renderer
 function SoundToImage({ configuration, assetUrls, locked, onSubmit }: RendererProps<SoundToImageConfig>) {
   const targetAudioUrl = assetUrl(assetUrls, configuration.target.audioAssetId);
 
-  // The word itself is not displayed: the task is listening → picture.
-  useEffect(() => {
-    if (targetAudioUrl === undefined) {
-      return speakDelayed([configuration.target.text]);
-    }
-    return undefined;
-  }, [targetAudioUrl, configuration.target.text]);
 
   return (
     <section style={stack}>
@@ -124,7 +108,6 @@ function SoundToImage({ configuration, assetUrls, locked, onSubmit }: RendererPr
       <div style={promptCard}>
         <PlaySoundButton
           audioUrl={targetAudioUrl}
-          ttsText={configuration.target.text}
           label="استمع إلى الكلمة"
           size={104}
         />

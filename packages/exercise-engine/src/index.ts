@@ -6,5 +6,4 @@
  */
 export { ExercisePlayer } from "./ExercisePlayer.js";
 export type { ExercisePlayerProps } from "./ExercisePlayer.js";
-export { speakArabic } from "./speech.js";
 export * from "@dyslexia/exercise-core";

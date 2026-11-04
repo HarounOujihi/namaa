@@ -306,7 +306,7 @@ export interface AssetUploadResult {
   url: string;
 }
 
-// Sound events (admin-managed moments with alternate clips and TTS fallback)
+// Sound events (admin-managed moments with alternate clips; no audio = silent)
 export interface SoundEventClip {
   id: string;
   url: string;
@@ -324,14 +324,12 @@ export interface AdminSoundEvent {
   /** 0–100 */
   volume: number;
   /** null = fully silent when no clips */
-  ttsText: string | null;
   clips: SoundEventClip[];
 }
 
 export interface AdminSoundEventUpdatePayload {
   enabled?: boolean;
   volume?: number;
-  ttsText?: string | null;
 }
 
 // ---------- Diagnostic assessments ----------

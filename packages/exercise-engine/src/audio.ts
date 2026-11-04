@@ -1,20 +1,17 @@
-import { cancelSpeech, speakArabic, speakArabicThen } from "./speech.js";
-
 /**
- * Sound playback: an audio asset URL when the host resolved one, speech
- * synthesis of the Arabic text otherwise, plus ordered sequences for the
- * auditory-memory exercises.
+ * Sound playback: audio assets only. A source with no resolvable audio is
+ * silent by design — there is no text-to-speech fallback. Sequences play
+ * their audio steps back to back and skip silent steps.
  */
 
 export interface SoundSource {
   audioUrl?: string;
-  text?: string;
 }
 
 let currentAudio: HTMLAudioElement | null = null;
 let sequenceToken = 0;
 
-/** Stop any playing audio and queued speech. */
+/** Stop any playing audio. */
 export function stopSound(): void {
   sequenceToken += 1;
   if (currentAudio !== null) {
@@ -25,38 +22,23 @@ export function stopSound(): void {
     }
     currentAudio = null;
   }
-  cancelSpeech();
 }
 
-/** Play one sound: the audio asset if resolvable, else TTS of the text. */
+/** Play one sound; a source without audio stays silent. */
 export function playSound(source: SoundSource): void {
   stopSound();
   if (source.audioUrl !== undefined) {
     const audio = tryAudioElement(source.audioUrl);
     if (audio !== null) {
       currentAudio = audio;
-      audio.onerror = () => {
-        if (source.text !== undefined) {
-          speakArabic(source.text);
-        }
-      };
-      audio.play().catch(() => {
-        if (source.text !== undefined) {
-          speakArabic(source.text);
-        }
-      });
-      return;
+      audio.play().catch(() => undefined);
     }
-  }
-  if (source.text !== undefined) {
-    speakArabic(source.text);
   }
 }
 
 /**
- * Play sources strictly in order: audio elements chain through their `ended`
- * events, text-only sources chain through utterance callbacks, and a failed
- * asset falls back to its text so the sequence never stalls.
+ * Play the sources' audio strictly in order, chaining through `ended`.
+ * Sources without audio advance immediately, so a sequence never stalls.
  */
 export function playSoundSequence(sources: readonly SoundSource[]): void {
   stopSound();
@@ -67,26 +49,21 @@ export function playSoundSequence(sources: readonly SoundSource[]): void {
     }
     const source = sources[index];
     const advance = (): void => step(index + 1);
-    const audio = source.audioUrl !== undefined ? tryAudioElement(source.audioUrl) : null;
-    if (audio !== null) {
-      currentAudio = audio;
-      audio.onended = advance;
-      const fallback = (): void => speakSource(source, advance);
-      audio.onerror = fallback;
-      audio.play().catch(fallback);
+    if (source.audioUrl === undefined) {
+      advance();
       return;
     }
-    speakSource(source, advance);
+    const audio = tryAudioElement(source.audioUrl);
+    if (audio === null) {
+      advance();
+      return;
+    }
+    currentAudio = audio;
+    audio.onended = advance;
+    audio.onerror = advance;
+    audio.play().catch(advance);
   };
   step(0);
-}
-
-function speakSource(source: SoundSource, onDone: () => void): void {
-  if (source.text !== undefined && source.text.length > 0) {
-    speakArabicThen(source.text, onDone);
-    return;
-  }
-  onDone();
 }
 
 function tryAudioElement(url: string): HTMLAudioElement | null {

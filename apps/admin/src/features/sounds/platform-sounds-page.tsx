@@ -51,7 +51,6 @@ interface SoundCardProps {
   busy: boolean;
   onToggleEnabled: (event: AdminSoundEvent, enabled: boolean) => Promise<boolean>;
   onVolumeCommit: (event: AdminSoundEvent, volume: number) => Promise<boolean>;
-  onSaveText: (event: AdminSoundEvent, text: string) => Promise<boolean>;
   onAddClip: (event: AdminSoundEvent, assetId: string) => Promise<boolean>;
   onUploadClip: (event: AdminSoundEvent, file: File) => Promise<boolean>;
   onRemoveClip: (event: AdminSoundEvent, clipId: string) => Promise<boolean>;
@@ -62,7 +61,6 @@ function SoundCard({
   busy,
   onToggleEnabled,
   onVolumeCommit,
-  onSaveText,
   onAddClip,
   onUploadClip,
   onRemoveClip,
@@ -70,8 +68,6 @@ function SoundCard({
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [volume, setVolume] = useState(event.volume);
   const [syncedVolume, setSyncedVolume] = useState(event.volume);
-  const [text, setText] = useState(event.ttsText ?? "");
-  const [syncedText, setSyncedText] = useState(event.ttsText ?? "");
   const [confirmClipId, setConfirmClipId] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -79,24 +75,12 @@ function SoundCard({
     setSyncedVolume(event.volume);
     setVolume(event.volume);
   }
-  if ((event.ttsText ?? "") !== syncedText) {
-    setSyncedText(event.ttsText ?? "");
-    setText(event.ttsText ?? "");
-  }
 
   function commitVolume(next: number): void {
     const clamped = Math.max(0, Math.min(100, Math.round(next)));
     setVolume(clamped);
     if (clamped !== event.volume) {
       void onVolumeCommit(event, clamped);
-    }
-  }
-
-  async function handleSaveText(): Promise<void> {
-    const trimmed = text.trim();
-    const ok = await onSaveText(event, trimmed);
-    if (ok) {
-      setText(trimmed);
     }
   }
 
@@ -237,25 +221,6 @@ function SoundCard({
           </div>
         </div>
 
-        <div className="grid gap-1.5">
-          <Label htmlFor={`sound-text-${event.key}`}>TTS fallback text (Arabic)</Label>
-          <div className="flex gap-2">
-            <Input
-              id={`sound-text-${event.key}`}
-              dir="rtl"
-              lang="ar"
-              value={text}
-              disabled={busy}
-              onChange={(e) => setText(e.target.value)}
-            />
-            <Button disabled={busy || text === (event.ttsText ?? "")} onClick={() => void handleSaveText()}>
-              Save
-            </Button>
-          </div>
-          {event.ttsText === null ? (
-            <p className="text-xs text-muted-foreground">Fully silent when no audio</p>
-          ) : null}
-        </div>
       </CardContent>
 
       <AlertDialog
@@ -266,8 +231,7 @@ function SoundCard({
           <AlertDialogHeader>
             <AlertDialogTitle>Remove audio from &quot;{event.label}&quot;?</AlertDialogTitle>
             <AlertDialogDescription>
-              The audio file stays in Assets. The slot will use its remaining clips or the
-              TTS fallback.
+              The audio file stays in Assets. The slot plays its remaining clips, or is silent when none are left.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -384,16 +348,6 @@ export function PlatformSoundsPage() {
     );
   }
 
-  async function handleSaveText(event: AdminSoundEvent, text: string): Promise<boolean> {
-    return runMutation(
-      event.key,
-      () => updateSoundEvent(event.key, { ttsText: text === "" ? null : text }),
-      text === ""
-        ? `Fallback text cleared for "${event.label}"`
-        : `Fallback text saved for "${event.label}"`,
-    );
-  }
-
   async function handleAddClip(event: AdminSoundEvent, assetId: string): Promise<boolean> {
     return runClipMutation(
       event,
@@ -425,7 +379,7 @@ export function PlatformSoundsPage() {
     <div>
       <PageHeader
         title="Sounds"
-        description="Child-app sound moments with alternate recordings and an Arabic TTS fallback."
+        description="Child-app sound moments with alternate recordings. Slots without audio stay silent."
       >
         <div className="text-sm text-muted-foreground">
           {withAudio} of {total} slots have audio
@@ -486,7 +440,6 @@ export function PlatformSoundsPage() {
                         busy={busy}
                         onToggleEnabled={handleToggleEnabled}
                         onVolumeCommit={handleVolumeCommit}
-                        onSaveText={handleSaveText}
                         onAddClip={handleAddClip}
                         onUploadClip={handleUploadClip}
                         onRemoveClip={handleRemoveClip}

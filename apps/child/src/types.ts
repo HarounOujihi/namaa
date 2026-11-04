@@ -224,12 +224,12 @@ export interface PlayAssessmentAttemptResult {
   duplicate: boolean;
 }
 
-// Sound events: the admin-managed slot per moment; clips are presigned URLs
+// Sound events: the admin-managed slot per moment; clips are presigned URLs.
+// A slot without clips is silent — there is no text-to-speech anywhere.
 export interface ChildSound {
   enabled: boolean;
   volume: number;
   clips: string[];
-  ttsText: string | null;
 }
 
 export type PlaySoundsPayload = Record<string, ChildSound>;

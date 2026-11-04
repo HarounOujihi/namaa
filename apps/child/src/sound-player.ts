@@ -31,45 +31,6 @@ export function initChildSounds(token: string): Promise<void> {
   return loading;
 }
 
-// ── Voice channel (TTS) ────────────────────────────────────────────────────
-// Tiny wrapper around speechSynthesis with its own cancel policy: platform
-// speech cancels pending platform speech; it never touches the engine's
-// content narration and never cancels effects.
-
-function speakOnVoiceChannel(text: string, volume: number): void {
-  try {
-    if (typeof window === "undefined" || !("speechSynthesis" in window)) {
-      return;
-    }
-    const synthesis = window.speechSynthesis;
-    // APPEND, never cancel: the instruction narration a screen just started
-    // must finish before the page's own event text plays. Route unmounts
-    // call flushVoice() to drop a page's queued narration on navigation.
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = "ar-SA";
-    utterance.rate = 0.9;
-    utterance.volume = volume;
-    synthesis.speak(utterance);
-  } catch {
-    // Speech output is a bonus; never let it break a tap.
-  }
-}
-
-/**
- * Stops platform voice speech. Route components call this on unmount so a
- * page's narration never leaks into the next page — where the new page's own
- * event can then speak on an idle voice.
- */
-export function flushVoice(): void {
-  try {
-    if (typeof window !== "undefined" && "speechSynthesis" in window) {
-      window.speechSynthesis.cancel();
-    }
-  } catch {
-    // Nothing sensible to do.
-  }
-}
-
 // ── Effect channel (clips) ─────────────────────────────────────────────────
 
 let currentEffect: HTMLAudioElement | null = null;
@@ -112,11 +73,6 @@ export function unlockAudio(): void {
         muted.volume = 0;
         muted.src = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
         void muted.play().catch(() => undefined);
-        if ("speechSynthesis" in window) {
-          const silent = new SpeechSynthesisUtterance("");
-          silent.volume = 0;
-          window.speechSynthesis.speak(silent);
-        }
       } catch {
         // Unlock is best-effort.
       }
@@ -139,9 +95,5 @@ export function playSoundEvent(key: SoundEventKey): void {
     playOnEffectChannel(clip, volume);
     return;
   }
-  // APPEND to the voice queue: content narration (instructions, the question)
-  // always finishes first, and leaving the page flushes what is queued.
-  if (slot.ttsText !== null && slot.ttsText.length > 0) {
-    speakOnVoiceChannel(slot.ttsText, volume);
-  }
+  // No clip and no fallback text anywhere: the slot is silent by design.
 }

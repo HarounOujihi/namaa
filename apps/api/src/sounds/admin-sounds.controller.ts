@@ -20,11 +20,6 @@ export class UpdateSoundEventDto {
   @Max(100)
   volume?: number;
 
-  @ApiPropertyOptional({ description: 'Arabic TTS text; null/empty = fully silent slot' })
-  @IsOptional()
-  @IsString()
-  @MaxLength(200)
-  ttsText?: string | null;
 }
 
 export class AddSoundClipDto {

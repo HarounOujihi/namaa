@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { ExercisePlayer, speakArabic } from "@dyslexia/exercise-engine";
+import { ExercisePlayer } from "@dyslexia/exercise-engine";
 import type { AnswerResult } from "@dyslexia/exercise-engine";
 import { ApiError, submitPlayAttempt } from "../api";
 import { playSoundEvent } from "../sound-player";
@@ -44,8 +44,7 @@ function newSession(): PlaySession {
 }
 
 /**
- * Each answer is one recorded attempt: the runner narrates the instructions,
- * renders the engine player, shows gentle positive-only feedback, and submits
+ * Each answer is one recorded attempt: the runner renders the engine player, shows gentle positive-only feedback, and submits
  * the answer the moment the child gives it. "حاول مرة أخرى" starts a fresh
  * attempt on a remounted player; التالي only moves on.
  */
@@ -70,16 +69,6 @@ export function ExerciseRunner({
   const attemptRef = useRef(0);
   const sessionRef = useRef<PlaySession>(newSession());
 
-  const instructions =
-    exercise !== null && exercise.instructions !== null && exercise.instructions.length > 0
-      ? exercise.instructions
-      : exercise?.title ?? "";
-
-  useEffect(() => {
-    if (instructions.length > 0) {
-      speakArabic(instructions);
-    }
-  }, [instructions]);
 
   if (exercise === null) {
     return (
@@ -143,7 +132,6 @@ export function ExerciseRunner({
     setAttemptKey(attemptRef.current);
     setResult(null);
     setEarned(null);
-    speakArabic(instructions);
   };
 
   return (
@@ -160,20 +148,12 @@ export function ExerciseRunner({
         parent={parent}
         actions={
           <>
-            <button
-              type="button"
-              className="icon-button compact"
-              aria-label="إعادة التعليمات"
-              onClick={() => speakArabic(instructions)}
-            >
-              🔊
-            </button>
             {headerActions}
           </>
         }
       />
 
-      <p className="runner-instructions">{instructions}</p>
+      <p className="runner-instructions">{exercise.instructions ?? exercise.title}</p>
 
       <ExercisePlayer
         key={attemptKey}
