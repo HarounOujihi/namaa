@@ -10,6 +10,7 @@ import "./styles.css";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App";
+import { detectArtFormat } from "./art";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 
 const container = document.getElementById("root");
@@ -17,10 +18,13 @@ if (container === null) {
   throw new Error("Root container missing from index.html");
 }
 
-createRoot(container).render(
-  <StrictMode>
-    <ErrorBoundary>
-      <App />
-    </ErrorBoundary>
-  </StrictMode>,
-);
+// The art format (WebP or PNG) is settled before the first picture is drawn.
+void detectArtFormat().then(() => {
+  createRoot(container).render(
+    <StrictMode>
+      <ErrorBoundary>
+        <App />
+      </ErrorBoundary>
+    </StrictMode>,
+  );
+});

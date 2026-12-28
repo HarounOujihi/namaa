@@ -22,7 +22,7 @@ const LANDING_HTML = `<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Rihlati API</title>
+<title>Rafik API</title>
 <style>
   :root { color-scheme: light; }
   * { box-sizing: border-box; }
@@ -55,7 +55,7 @@ const LANDING_HTML = `<!doctype html>
 <body>
   <main class="card">
     <div class="owl">&#129417;</div>
-    <h1>Rihlati &mdash; Dyslexia Therapy API</h1>
+    <h1>Rafik &mdash; Dyslexia Therapy API</h1>
     <p class="sub">Backend service is running</p>
     <a class="link" href="/docs">Swagger documentation <span>/docs</span></a>
     <a class="link" href="/health">Health check <span>/health</span></a>

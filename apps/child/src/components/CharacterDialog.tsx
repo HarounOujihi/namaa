@@ -16,7 +16,7 @@ const STAR_FORMS = { one: "نجمة واحدة", two: "نجمتان", few: "نج
 interface CharacterDialogProps {
   token: string;
   child: Child;
-  /** Lifetime stars (locks); null while the rewards are still loading. */
+  /** Lifetime stars (locks); null while the rewards are still loading, when only the free heroes open. */
   stars: number | null;
   onClose: () => void;
   onSaved: (hero: ChildHeroInput) => void;
@@ -93,7 +93,7 @@ export function CharacterDialog({ token, child, stars, onClose, onSaved, onAuthE
       </p>
       <ul className="hero-list" aria-label="الشخصيات">
         {CHARACTERS.map((def) => {
-          const unlocked = stars !== null && isCharacterUnlocked(def, stars);
+          const unlocked = isCharacterUnlocked(def, stars ?? 0);
           const selected = code === def.code;
           const name = heroName(def.code, shownGender);
           return (

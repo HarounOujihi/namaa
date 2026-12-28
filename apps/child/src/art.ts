@@ -1,9 +1,37 @@
 /**
  * The app's 3D art: Microsoft Fluent 3D emoji (MIT, see assets/art/LICENSE),
- * stored as 256px WebP files and referenced by name.
+ * 256px pictures referenced by name. Each is stored twice: WebP for browsers
+ * that decode it, and a PNG copy for those that cannot (iOS/Safari before 14).
  */
 
-const FILES = import.meta.glob<string>("./assets/art/*.webp", { eager: true, import: "default" });
+const WEBP = import.meta.glob<string>("./assets/art/*.webp", { eager: true, import: "default" });
+const PNG = import.meta.glob<string>("./assets/art/*.png", { eager: true, import: "default" });
+
+/** 1×1 lossy WebP with alpha, the kind the art files are (test image from Google's WebP FAQ). */
+const WEBP_PROBE =
+  "data:image/webp;base64,UklGRkoAAABXRUJQVlA4WAoAAAAQAAAAAAAAAAAAQUxQSAwAAAARBxAR/Q9ERP8DAABWUDggGAAAABQBAJ0BKgEAAQAAAP4AAA3AAP7mtQAAAA==";
+
+let webp = true;
+
+/**
+ * Settles once the browser has shown whether it decodes the WebP art; the app
+ * renders after it (main.tsx), so every picture is asked for in a format the
+ * browser can show.
+ */
+export function detectArtFormat(): Promise<void> {
+  return new Promise((resolve) => {
+    const probe = new Image();
+    probe.onload = () => {
+      webp = probe.width > 0 && probe.height > 0;
+      resolve();
+    };
+    probe.onerror = () => {
+      webp = false;
+      resolve();
+    };
+    probe.src = WEBP_PROBE;
+  });
+}
 
 export const STICKER_ART = [
   "lion", "tiger", "fox", "panda", "koala", "monkey", "frog", "penguin", "unicorn", "chick",
@@ -49,7 +77,7 @@ export type ArtName =
       | "flag"}`;
 
 export function artUrl(name: ArtName): string {
-  return FILES[`./assets/art/${name}.webp`];
+  return webp ? WEBP[`./assets/art/${name}.webp`] : PNG[`./assets/art/${name}.png`];
 }
 
 /** Stable non-negative hash of a string id. */

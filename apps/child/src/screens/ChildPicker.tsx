@@ -8,7 +8,7 @@ import { HubNotice, HubTitle } from "../components/HubScreen";
 import { ParentsButton } from "../components/ParentsButton";
 import { toneAt } from "../components/WorldRail";
 import { backState, safeNext } from "../navigation";
-import { CHILDREN_PATH, PLAY_PATH } from "../play-views";
+import { CHILDREN_PATH, PARENTS_PATH, PLAY_PATH } from "../play-views";
 import { initChildSounds, playSoundEvent } from "../sound-player";
 import type { Child } from "../types";
 import "./picker.css";
@@ -82,7 +82,15 @@ export function ChildPicker() {
         <HubNotice art="ui-owl" text={loadError} action={{ label: "إعادة المحاولة", onClick: () => void refreshChildren() }} />
       ) : null}
       {!loading && loadError === null && children.length === 0 ? (
-        <HubNotice art="ui-owl" text="لا يوجد أطفال بعد. أضف طفلًا من «منطقة الوالدين» للبدء." />
+        <HubNotice
+          art="ui-owl"
+          text="لا يوجد أطفال بعد. أضف طفلًا من «منطقة الوالدين» للبدء."
+          action={{
+            label: "منطقة الوالدين",
+            // The parents' area asks the grown-up question itself on this way in.
+            onClick: () => void navigate(PARENTS_PATH, { state: backState(CHILDREN_PATH) }),
+          }}
+        />
       ) : null}
       {!loading && loadError === null && children.length > 0 ? (
         <ul className="picker-grid">
