@@ -43,7 +43,7 @@ export function LoginPage() {
           <div className="mb-1 flex size-11 items-center justify-center rounded-xl bg-primary text-primary-foreground">
             <BrainIcon className="size-5" />
           </div>
-          <CardTitle className="text-xl">Dyslexia Therapy CMS</CardTitle>
+          <CardTitle className="text-xl">Rafik CMS</CardTitle>
           <CardDescription>Sign in with your super admin account</CardDescription>
         </CardHeader>
         <CardContent>

@@ -105,13 +105,11 @@ function SoundToImage({ configuration, assetUrls, locked, onSubmit }: RendererPr
   return (
     <section style={stack}>
       <InstructionText>استمع ثم اضغط الصورة المناسبة</InstructionText>
-      <div style={promptCard}>
-        <PlaySoundButton
-          audioUrl={targetAudioUrl}
-          label="استمع إلى الكلمة"
-          size={104}
-        />
-      </div>
+      {targetAudioUrl !== undefined ? (
+        <div style={promptCard}>
+          <PlaySoundButton audioUrl={targetAudioUrl} label="استمع إلى الكلمة" size={104} />
+        </div>
+      ) : null}
       <div style={optionGrid}>
         {configuration.options.map((option) => (
           <OptionButton

@@ -9,6 +9,8 @@ import type { PlayCategory, PlayRoadmapProgress, PlayRoadmapSummary, PlayStage, 
  * - `/roadmaps/<roadmapId>`                            → journey map
  * - `/roadmaps/<roadmapId>/stages/<stageOrder>`        → stage items
  * - `/roadmaps/<roadmapId>/stages/<stageOrder>/activities/<itemOrder>` → one activity
+ * - `/games`, `/games/<typeCode>`, `/stickers`, `/achievements` → the other hub tabs
+ * - `/parents` → the grown-ups' area (behind a grown-up question)
  */
 
 /** The server data navigation resolves against. */
@@ -34,6 +36,14 @@ export const NO_COMPLETED_ITEMS: ReadonlySet<string> = new Set();
 
 export const PLAY_PATH = "/play";
 export const CHILDREN_PATH = "/children";
+export const GAMES_PATH = "/games";
+export const STICKERS_PATH = "/stickers";
+export const ACHIEVEMENTS_PATH = "/achievements";
+export const PARENTS_PATH = "/parents";
+
+export function gameTypePath(typeCode: string): string {
+  return `${GAMES_PATH}/${encodeURIComponent(typeCode)}`;
+}
 
 export function categoryPath(bucketId: string): string {
   return `/categories/${encodeURIComponent(bucketId)}`;
@@ -85,23 +95,17 @@ export function bucketIdForRoadmap(library: PlayLibrary, roadmapId: string): str
   return buildBuckets(library).find((bucket) => bucket.roadmaps.some((roadmap) => roadmap.id === roadmapId))?.id ?? null;
 }
 
-/** What `/play` shows: the single roadmap's journey (redirect), the single bucket's list, the categories, or nothing. */
+/** What the home rail shows: one card per category, the single group's roadmaps, or nothing. */
 export type PlayHome =
-  | { kind: "journey"; roadmapId: string }
-  | { kind: "category"; bucket: RoadmapBucket }
   | { kind: "categories"; buckets: RoadmapBucket[] }
+  | { kind: "roadmaps"; bucket: RoadmapBucket }
   | { kind: "empty" };
 
 export function playHome(library: PlayLibrary): PlayHome {
-  const single = library.roadmaps.length === 1 ? library.roadmaps[0] : undefined;
-  // One roadmap only: skip the library entirely and land on its map.
-  if (single !== undefined) {
-    return { kind: "journey", roadmapId: single.id };
-  }
   const buckets = buildBuckets(library);
   const only = buckets.length === 1 ? buckets[0] : undefined;
   if (only !== undefined) {
-    return { kind: "category", bucket: only };
+    return { kind: "roadmaps", bucket: only };
   }
   return buckets.length === 0 ? { kind: "empty" } : { kind: "categories", buckets };
 }
@@ -122,14 +126,8 @@ export function findRoadmap(library: PlayLibrary, roadmapId: string): PlayRoadma
   return library.roadmaps.find((roadmap) => roadmap.id === roadmapId) ?? null;
 }
 
-/**
- * A journey's logical parent: its bucket's page, `/play` when that page is
- * the home list, or the picker when `/play` would forward straight back here.
- */
+/** A journey's logical parent: its bucket's page, or `/play` when the home rail already lists it. */
 export function journeyParentPath(library: PlayLibrary, roadmapId: string): string {
-  if (library.roadmaps.length <= 1) {
-    return CHILDREN_PATH;
-  }
   const bucketId = bucketIdForRoadmap(library, roadmapId);
   return buildBuckets(library).length > 1 && bucketId !== null ? categoryPath(bucketId) : PLAY_PATH;
 }
@@ -202,6 +200,33 @@ export function resolveStage(
     : { kind: "locked", roadmap, stage };
 }
 
+/** A card's state before opening it: never opened, in progress, or finished. */
+export type ProgressStatus = "new" | "going" | "done";
+
+export function roadmapStatus(progress: PlayRoadmapProgress): ProgressStatus {
+  return progress.completed ? "done" : progress.opened || progress.completedItems > 0 ? "going" : "new";
+}
+
+/** A group of roadmaps summed up for its home card: passed stations, all stations, state. */
+export function bucketProgress(
+  roadmaps: PlayRoadmapSummary[],
+  progressOf: (roadmap: PlayRoadmapSummary) => PlayRoadmapProgress,
+): { completedStages: number; totalStages: number; status: ProgressStatus } {
+  let completedStages = 0;
+  let totalStages = 0;
+  let anyGoing = false;
+  let allDone = roadmaps.length > 0;
+  for (const roadmap of roadmaps) {
+    const progress = progressOf(roadmap);
+    completedStages += progress.completedStages;
+    totalStages += progress.totalStages;
+    const status = roadmapStatus(progress);
+    anyGoing = anyGoing || status !== "new";
+    allDone = allDone && status === "done";
+  }
+  return { completedStages, totalStages, status: allDone ? "done" : anyGoing ? "going" : "new" };
+}
+
 /**
  * A roadmap's progress for cards and the journey: the server's per-roadmap
  * numbers merged with this session's checkmarks (`done`) and a local
@@ -272,14 +297,3 @@ export function continueRoadmapId(
   return best?.id ?? null;
 }
 
-/** Which roadmap gets the owl on the picker: the one the child last played, else the first unfinished one. */
-export function owlRoadmapId(
-  roadmaps: PlayRoadmapSummary[],
-  activeRoadmapId: string | null,
-): string | null {
-  if (activeRoadmapId !== null && roadmaps.some((roadmap) => roadmap.id === activeRoadmapId)) {
-    return activeRoadmapId;
-  }
-  const unfinished = roadmaps.find((roadmap) => roadmap.stages.some((stage) => !stage.completed));
-  return unfinished?.id ?? roadmaps[0]?.id ?? null;
-}

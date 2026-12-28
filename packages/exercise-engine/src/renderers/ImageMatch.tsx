@@ -16,7 +16,7 @@ function DotCue({ text }: { text: string }) {
       {Array.from({ length: count }, (_, index) => (
         <span
           key={index}
-          style={{ width: 12, height: 12, borderRadius: "50%", background: COLORS.primary }}
+          style={{ width: 12, height: 12, borderRadius: "50%", background: COLORS.blue }}
         />
       ))}
     </span>

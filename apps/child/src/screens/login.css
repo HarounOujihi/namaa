@@ -1,0 +1,135 @@
+/* LoginScreen — one white card on the sky, the 3D owl popping out of its
+   top edge above the name «رفيق». The header stays on top and the card
+   centers in the space below it. Phones held sideways: brand beside form.
+   styles.css loads after this file, so overrides of its shared classes
+   (.screen, .card) carry both class names. */
+
+.login-screen > .page-header,
+.login-screen > :last-child {
+  margin-bottom: auto;
+}
+
+.card.login-card {
+  width: min(460px, 100%);
+  margin-top: 70px;
+  padding: 0 24px 26px;
+  border-radius: var(--radius-xl);
+}
+
+.login-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.login-owl {
+  width: 132px;
+  height: 132px;
+  margin-top: -66px;
+  filter: drop-shadow(0 12px 14px rgba(41, 64, 135, 0.24));
+}
+
+.login-name {
+  margin: 0;
+  font-size: 2.3rem;
+  font-weight: 800;
+  line-height: 1.2;
+  color: var(--blue-deep);
+}
+
+.login-tagline {
+  margin: 2px 0 18px;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+.login-form .big-button {
+  width: 100%;
+  min-width: 0;
+  margin-top: 4px;
+}
+
+/* The show/hide toggle matches the input's height. */
+.login-form .password-row .icon-button {
+  width: 58px;
+  height: 58px;
+  border-radius: var(--radius-md);
+  font-size: 1.35rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .login-owl {
+    animation: login-bob 4s ease-in-out infinite;
+  }
+}
+
+@keyframes login-bob {
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+@media (max-height: 500px) and (orientation: landscape) {
+  .screen.login-screen {
+    gap: 8px;
+    padding-bottom: 10px;
+  }
+
+  .card.login-card {
+    width: min(760px, 100%);
+    margin-top: 0;
+    padding: 14px 26px;
+    display: flex;
+    align-items: center;
+    gap: 26px;
+  }
+
+  .login-brand {
+    flex: 0 0 34%;
+  }
+
+  .login-owl {
+    width: 110px;
+    height: 110px;
+    margin-top: 0;
+  }
+
+  .login-name {
+    font-size: 2rem;
+  }
+
+  .login-tagline {
+    margin-bottom: 0;
+    font-size: 0.98rem;
+  }
+
+  .login-form {
+    flex: 1;
+    min-width: 0;
+    gap: 10px;
+  }
+
+  .login-form .field {
+    gap: 2px;
+  }
+
+  .login-form .field-label {
+    font-size: 1rem;
+  }
+
+  .login-form .field input,
+  .login-form .password-row .icon-button {
+    min-height: 48px;
+    height: 48px;
+  }
+
+  .login-form .password-row .icon-button {
+    width: 48px;
+  }
+
+  .login-form .big-button {
+    min-height: 50px;
+  }
+}

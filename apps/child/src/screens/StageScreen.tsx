@@ -1,6 +1,9 @@
 import type { ReactNode } from "react";
 import type { PlayRecommendation, PlayStage, PlayStageItem } from "../types";
+import { Art } from "../components/Art";
 import { PageHeader } from "../components/PageHeader";
+import { gameTypeOf } from "../game-types";
+import "./stage.css";
 
 interface StageScreenProps {
   stage: PlayStage;
@@ -14,16 +17,8 @@ interface StageScreenProps {
   onOpenRecommendation: (item: PlayStageItem) => void;
 }
 
-/** A picture per exercise type so the child can tell activities apart without reading. */
-const TYPE_EMOJI: Record<string, string> = {
-  MULTIPLE_CHOICE: "🔤",
-  AUDIO_MATCH: "🎧",
-  IMAGE_MATCH: "🖼️",
-  ORDERING: "🔢",
-  WORD_BUILDER: "🧩",
-  SOUND_POSITION: "👂",
-  MEMORY_GAME: "🃏",
-};
+/** Number bubbles cycle through the vivid tones so neighbouring activities look different (green means done). */
+const TONES = ["tone-blue", "tone-orange", "tone-purple", "tone-teal", "tone-pink"];
 
 /** The items of one roadmap stage as big activity cards. */
 export function StageScreen({
@@ -40,13 +35,14 @@ export function StageScreen({
   const doneCount = playable.filter((item) => item.completed || completedItemIds.has(item.id)).length;
 
   return (
-    <main className="screen play-screen">
+    <main className="screen stage-screen">
       <PageHeader title={stage.name} parent={parent} actions={headerActions} />
 
       {playable.length > 0 ? (
         <div className="stage-progress" aria-label={`أكملت ${doneCount} من ${playable.length}`}>
+          <Art name="ui-check" className="stage-progress-art" />
           <span className="stage-progress-text" aria-hidden="true">
-            ✓ {doneCount} من {playable.length}
+            {doneCount} من {playable.length}
           </span>
           <span className="stage-progress-bar" aria-hidden="true">
             <span style={{ width: `${(doneCount / playable.length) * 100}%` }} />
@@ -67,12 +63,15 @@ export function StageScreen({
             });
           }}
         >
-          <span className="stage-number" aria-hidden>
-            🌱
+          <span className="item-bubble is-seedling" aria-hidden="true">
+            <Art name="ui-seedling" className="item-bubble-art" />
           </span>
-          <span className="stage-card-body">
+          <span className="item-body">
             <span className="item-title">نشاط أسهل: {recommendation.exercise.title}</span>
             <span className="item-skill">تدرّب براحة — لن تتقدم المرحلة منه</span>
+          </span>
+          <span className="item-art-wrap" aria-hidden="true">
+            <Art name={gameTypeOf(recommendation.exercise.typeCode).art} className="item-art" />
           </span>
         </button>
       ) : null}
@@ -86,10 +85,10 @@ export function StageScreen({
             return (
               <li key={item.id}>
                 <div className="item-card pending">
-                  <span className="stage-number" aria-hidden>
+                  <span className="item-bubble" aria-hidden="true">
                     …
                   </span>
-                  <span className="stage-card-body">
+                  <span className="item-body">
                     <span className="item-title">نشاط قيد التحضير</span>
                   </span>
                 </div>
@@ -97,22 +96,28 @@ export function StageScreen({
             );
           }
           const done = item.completed || completedItemIds.has(item.id);
+          const gameType = gameTypeOf(exercise.typeCode);
           return (
             <li key={item.id}>
               <button
                 type="button"
-                className={done ? "item-card is-done" : "item-card"}
+                className={`item-card ${TONES[index % TONES.length]}${done ? " is-done" : ""}`}
                 aria-label={done ? `${exercise.title} — أكملت هذا النشاط` : undefined}
                 onClick={() => {
                   onOpenItem(item);
                 }}
               >
-                <span className={done ? "stage-number is-done" : "stage-number"} aria-hidden>
+                <span className={done ? "item-bubble is-done" : "item-bubble"} aria-hidden="true">
                   {done ? "✓" : index + 1}
                 </span>
-                <span className="item-title">{exercise.title}</span>
-                <span className="item-type" aria-hidden="true">
-                  {TYPE_EMOJI[exercise.typeCode] ?? "⭐"}
+                <span className="item-body">
+                  <span className="item-title">{exercise.title}</span>
+                  <span className="item-skill" aria-hidden="true">
+                    {gameType.name}
+                  </span>
+                </span>
+                <span className="item-art-wrap" aria-hidden="true">
+                  <Art name={gameType.art} className="item-art" />
                 </span>
               </button>
             </li>

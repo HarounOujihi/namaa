@@ -1,0 +1,295 @@
+/* The achievements tab: coins / stars / badges, the badge wall and the owl shop. */
+
+.achievements {
+  width: min(1100px, 100%);
+  margin: 0 auto;
+  padding: 6px clamp(14px, 4vw, 40px) 0;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.ach-stats {
+  margin-top: 34px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(10px, 2vw, 20px);
+}
+
+.ach-stat {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 10px 8px 16px;
+  text-align: center;
+  color: #ffffff;
+  background: linear-gradient(160deg, var(--tone-a) 0%, var(--tone-b) 100%);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 14px 26px var(--tone-glow), inset 0 2px 0 rgba(255, 255, 255, 0.3);
+}
+
+.ach-stat.is-skeleton {
+  min-height: 140px;
+  box-shadow: 0 10px 22px rgba(41, 64, 135, 0.1);
+}
+
+/* The 3D picture pops out of the card's top, like the home's worlds. */
+.ach-stat-art {
+  width: 72px;
+  height: 72px;
+  margin-top: -44px;
+  filter: drop-shadow(0 8px 10px rgba(0, 0, 0, 0.25));
+}
+
+.ach-stat-number {
+  font-size: clamp(1.6rem, 4.6vw, 2.3rem);
+  font-weight: 800;
+  line-height: 1.2;
+  direction: ltr;
+  text-shadow: 0 3px 0 rgba(0, 0, 0, 0.12);
+}
+
+.ach-stat-label {
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.ach-status {
+  align-self: center;
+  margin: 0;
+  padding: 8px 20px;
+  font-size: 1.1rem;
+  font-weight: 800;
+  background: var(--card);
+  border-radius: 999px;
+  box-shadow: var(--shadow-pill);
+}
+
+.ach-status.is-celebrate {
+  color: var(--green-deep);
+  background: var(--green-soft);
+}
+
+.ach-section {
+  padding: 16px 18px 20px;
+  background: rgba(255, 255, 255, 0.72);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-card);
+}
+
+.ach-title {
+  margin: 0 0 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 1.35rem;
+  font-weight: 800;
+}
+
+.ach-title > img {
+  width: 40px;
+  height: 40px;
+}
+
+.ach-badges {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  gap: 14px;
+}
+
+.ach-badge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 14px 8px;
+  text-align: center;
+  background: var(--card);
+  border-radius: var(--radius-md);
+  box-shadow: 0 4px 12px rgba(41, 64, 135, 0.08);
+  animation: ach-in 380ms ease both;
+}
+
+.ach-badge-medal {
+  width: 74px;
+  height: 74px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface);
+  border-radius: 50%;
+}
+
+.ach-badge-medal > img {
+  width: 54px;
+  height: 54px;
+}
+
+.ach-badge.is-earned .ach-badge-medal {
+  background: radial-gradient(circle, #fff7da 0%, #ffe7a0 100%);
+  box-shadow: 0 0 0 4px #ffffff, 0 0 0 7px #ffd56a, 0 8px 16px rgba(255, 181, 30, 0.35);
+}
+
+.ach-badge:not(.is-earned) .ach-badge-medal > img {
+  opacity: 0.55;
+}
+
+.ach-badge-name {
+  font-size: 1rem;
+  font-weight: 800;
+  line-height: 1.35;
+}
+
+.ach-badge:not(.is-earned) .ach-badge-name {
+  color: var(--ink-faint);
+}
+
+.ach-badge-date {
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+}
+
+.ach-shop {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(172px, 1fr));
+  gap: 14px;
+}
+
+.shop-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 12px 16px;
+  background: var(--card);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 6px 16px rgba(41, 64, 135, 0.1);
+  animation: ach-in 380ms ease both;
+}
+
+.shop-card.is-equipped {
+  box-shadow: 0 0 0 3px var(--green), 0 10px 20px rgba(12, 157, 112, 0.2);
+}
+
+.shop-preview {
+  position: relative;
+  width: 112px;
+  height: 120px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.shop-preview .mascot {
+  position: relative;
+  width: 96px;
+  height: 103px;
+}
+
+.shop-preview-glow {
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+}
+
+.shop-name {
+  font-size: 1.1rem;
+  font-weight: 800;
+  text-align: center;
+}
+
+.shop-price {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 12px 0 8px;
+  font-weight: 800;
+  line-height: 1.8;
+  color: var(--coin-ink);
+  background: var(--coin-bg);
+  border: 2px solid var(--coin-line);
+  border-radius: 999px;
+  direction: ltr;
+}
+
+.shop-price > img {
+  width: 22px;
+  height: 22px;
+}
+
+.shop-actions {
+  width: 100%;
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.shop-button.big-button {
+  width: 100%;
+  min-width: 0;
+  min-height: 50px;
+  font-size: 1.15rem;
+}
+
+.shop-state {
+  padding: 10px 0;
+  font-weight: 800;
+  color: var(--green-deep);
+}
+
+.shop-note {
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+  text-align: center;
+}
+
+@keyframes ach-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+@media (max-width: 420px) {
+  .ach-stat-art {
+    width: 58px;
+    height: 58px;
+    margin-top: -36px;
+  }
+}
+
+@media (max-height: 500px) and (orientation: landscape) {
+  .ach-stats {
+    margin-top: 26px;
+  }
+
+  .ach-stat {
+    flex-direction: row;
+    justify-content: center;
+    gap: 10px;
+    padding: 10px;
+  }
+
+  .ach-stat-art {
+    width: 54px;
+    height: 54px;
+    margin-top: -26px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ach-badge,
+  .shop-card {
+    animation: none;
+  }
+}

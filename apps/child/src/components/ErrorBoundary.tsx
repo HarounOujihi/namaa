@@ -1,5 +1,8 @@
 import { Component } from "react";
 import type { ErrorInfo, ReactNode } from "react";
+import { Art } from "./Art";
+import { SkyBackground } from "./SkyBackground";
+import "./error-boundary.css";
 
 interface ErrorBoundaryProps {
   children: ReactNode;
@@ -29,22 +32,26 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
     if (!this.state.failed) {
       return this.props.children;
     }
+    // Rendered outside App, so it brings its own sky.
     return (
-      <main className="screen crash-screen" role="alert">
-        <span className="crash-owl" aria-hidden="true">
-          🦉
-        </span>
-        <h1 className="crash-title">حدث خطأ غير متوقّع</h1>
-        <p className="crash-text">لا تقلق، أعد المحاولة. إذا تكرّر الأمر فافتح الرابط في متصفح Chrome أو Safari بعد تحديثه.</p>
-        <div className="crash-actions">
-          <button type="button" className="big-button confirm" onClick={() => window.location.reload()}>
-            إعادة المحاولة
-          </button>
-          <a className="big-button neutral" href="/">
-            الصفحة الرئيسية
-          </a>
-        </div>
-      </main>
+      <>
+        <SkyBackground />
+        <main className="screen crash-screen" role="alert">
+          <div className="card crash-card">
+            <Art name="ui-owl" className="crash-owl" />
+            <h1 className="crash-title">حدث خطأ غير متوقّع</h1>
+            <p className="crash-text">لا تقلق، أعد المحاولة. إذا تكرّر الأمر فافتح الرابط في متصفح Chrome أو Safari بعد تحديثه.</p>
+            <div className="crash-actions">
+              <button type="button" className="big-button confirm" onClick={() => window.location.reload()}>
+                إعادة المحاولة
+              </button>
+              <a className="big-button neutral" href="/">
+                الصفحة الرئيسية
+              </a>
+            </div>
+          </div>
+        </main>
+      </>
     );
   }
 }

@@ -6,7 +6,10 @@ import { ApiError, submitPlayAttempt } from "../api";
 import { playSoundEvent } from "../sound-player";
 import { newClientId } from "../client-id";
 import { PageHeader } from "../components/PageHeader";
+import { Art } from "../components/Art";
+import { gameTypeOf } from "../game-types";
 import type { PlayAttemptResult, PlayStageItem } from "../types";
+import "./exercise.css";
 
 interface ExerciseRunnerProps {
   token: string;
@@ -43,6 +46,32 @@ function newSession(): PlaySession {
   return { clientAttemptId: newClientId(), startedAt: new Date().toISOString() };
 }
 
+/** Dots stay countable up to this many activities; longer stages show «3 / 12». */
+const MAX_PROGRESS_DOTS = 8;
+
+/** Where the child is in the stage: one dot per activity (done, current, ahead) or a compact count. */
+function RunnerProgress({ position, total }: { position: number; total: number }) {
+  return (
+    <span className="runner-progress" aria-label={`النشاط ${position} من ${total}`}>
+      {total <= MAX_PROGRESS_DOTS ? (
+        <span className="runner-dots" aria-hidden>
+          {Array.from({ length: total }, (_, index) => (
+            <span
+              key={index}
+              className={
+                index + 1 < position ? "runner-dot is-done" : index + 1 === position ? "runner-dot is-current" : "runner-dot"
+              }
+            />
+          ))}
+        </span>
+      ) : null}
+      <span className="runner-progress-count" aria-hidden dir="ltr">
+        {position} / {total}
+      </span>
+    </span>
+  );
+}
+
 /**
  * Each answer is one recorded attempt: the runner renders the engine player, shows gentle positive-only feedback, and submits
  * the answer the moment the child gives it. "حاول مرة أخرى" starts a fresh
@@ -72,7 +101,7 @@ export function ExerciseRunner({
 
   if (exercise === null) {
     return (
-      <main className="screen play-screen">
+      <main className="screen exercise-runner">
         <PageHeader title={stageName} parent={parent} actions={headerActions} />
         <p className="status-text">هذا النشاط قيد التحضير</p>
       </main>
@@ -134,76 +163,77 @@ export function ExerciseRunner({
     setEarned(null);
   };
 
+  const game = gameTypeOf(exercise.typeCode);
+
   return (
-    <main className="screen play-screen exercise-runner">
-      <PageHeader
-        title={stageName}
-        subtitle={
-          total > 1 && position > 0 ? (
-            <span aria-label={`النشاط ${position} من ${total}`}>
-              {position} / {total}
+    <main className="screen exercise-runner">
+      <PageHeader title={stageName} parent={parent} actions={headerActions} />
+
+      <div className={result !== null ? "runner-layout has-result" : "runner-layout"}>
+        <div className="runner-bubble">
+          <Art name="ui-owl" className="runner-bubble-owl" />
+          <p className="runner-instructions">{exercise.instructions ?? exercise.title}</p>
+        </div>
+
+        <section className="runner-panel">
+          <div className="runner-panel-top">
+            <span className="runner-game">
+              <Art name={game.art} className="runner-game-art" />
+              {game.name}
             </span>
-          ) : undefined
-        }
-        parent={parent}
-        actions={
-          <>
-            {headerActions}
-          </>
-        }
-      />
+            {total > 1 && position > 0 ? <RunnerProgress position={position} total={total} /> : null}
+          </div>
+          <ExercisePlayer
+            key={attemptKey}
+            typeCode={exercise.typeCode}
+            configuration={exercise.configuration}
+            assetUrls={exercise.assetUrls}
+            onAnswer={handleAnswer}
+          />
+        </section>
 
-      <p className="runner-instructions">{exercise.instructions ?? exercise.title}</p>
-
-      <ExercisePlayer
-        key={attemptKey}
-        typeCode={exercise.typeCode}
-        configuration={exercise.configuration}
-        assetUrls={exercise.assetUrls}
-        onAnswer={handleAnswer}
-      />
-
-      <div className="runner-footer" aria-live="polite">
-        {result !== null ? (
-          <>
-            <div
-              className={result.correct ? "feedback-banner feedback-positive" : "feedback-banner feedback-retry"}
-              role="status"
-            >
-              <span className="feedback-emoji" aria-hidden>
-                {result.correct ? "🎉" : "🌱"}
-              </span>
-              <span className="feedback-text">
-                {result.correct ? "أحسنت!" : "لنجرب مرة أخرى"}
-                {result.correct && earned !== null && earned.stars > 0 ? (
-                  <span className="feedback-stars" aria-hidden>
-                    {"⭐".repeat(earned.stars)}
-                  </span>
-                ) : null}
-              </span>
-              {earned !== null && earned.newBadges.length > 0 ? (
-                <span className="feedback-badges">🏅 حصلت على وسام: {earned.newBadges.join("، ")}</span>
-              ) : null}
-            </div>
-            <div className="runner-actions">
-              {result.correct ? null : (
-                <button type="button" className="big-button" onClick={handleRetry}>
-                  🔁 حاول مرة أخرى
+        <div className="runner-footer" aria-live="polite">
+          {result !== null ? (
+            <div className={result.correct ? "runner-feedback is-correct" : "runner-feedback is-retry"}>
+              <div className="feedback-banner" role="status">
+                <Art name={result.correct ? "ui-party" : "ui-seedling"} className="feedback-art" />
+                <span className="feedback-copy">
+                  <span className="feedback-text">{result.correct ? "أحسنت!" : "لنجرب مرة أخرى"}</span>
+                  {result.correct && earned !== null && earned.stars > 0 ? (
+                    <span className="feedback-stars" aria-hidden>
+                      {Array.from({ length: earned.stars }, (_, index) => (
+                        <Art key={index} name="ui-star" className="feedback-star" />
+                      ))}
+                    </span>
+                  ) : null}
+                  {earned !== null && earned.newBadges.length > 0 ? (
+                    <span className="feedback-badges">
+                      <Art name="ui-medal" className="feedback-badge-art" />
+                      حصلت على وسام: {earned.newBadges.join("، ")}
+                    </span>
+                  ) : null}
+                </span>
+              </div>
+              <div className="runner-actions">
+                {result.correct ? null : (
+                  <button type="button" className="big-button neutral" onClick={handleRetry}>
+                    🔁 حاول مرة أخرى
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="big-button confirm"
+                  onClick={() => {
+                    playSoundEvent("nav.next");
+                    onDone(result.correct);
+                  }}
+                >
+                  التالي
                 </button>
-              )}
-              <button
-                type="button"
-                className={result.correct ? "big-button" : "big-button secondary"}
-                onClick={() => {
-                  playSoundEvent("nav.next");
-                  onDone(result.correct);
-                }}
-              >
-                التالي
-              </button>
+              </div>
             </div>
-          </>
-        ) : null}
+          ) : null}
+        </div>
       </div>
     </main>
   );

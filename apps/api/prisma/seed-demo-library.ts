@@ -9,9 +9,14 @@ import { Prisma, PrismaClient, type Skill } from '@prisma/client';
 // PUBLISHED v1s built from already-published exercises, one stage per skill.
 //
 // Idempotent and non-destructive: rows are matched by name, covers by their
-// demo filename, and existing description/cover/category values are never
-// overwritten — only missing ones are filled in. Safe to re-run after admins
-// edit the content.
+// demo filename. Existing description/category values are never overwritten —
+// only missing ones are filled in. A cover is replaced only when it is missing
+// or is an earlier demo picture from this script (so a re-run swaps in the
+// current pop-out 3D art); covers an admin uploaded are never touched. Safe to
+// re-run after admins edit the content.
+//
+// The art is composed from Microsoft Fluent 3D emoji (MIT): transparent
+// pictures that pop out of the child app's cards.
 //
 // Needs the API's DATABASE_URL and S3_* variables (see apps/api/.env).
 
@@ -48,31 +53,31 @@ interface RoadmapSpec {
 }
 
 const CATEGORIES: CategorySpec[] = [
-  { name: 'البرنامج العلاجي', description: 'الرحلة الأساسية خطوة بخطوة: من الاستماع إلى فهم القراءة', cover: 'category-program', order: 1 },
-  { name: 'الأصوات والاستماع', description: 'ألعاب تدرّب الأذن على تمييز الأصوات وتذكّرها', cover: 'category-listening', order: 2 },
-  { name: 'الحروف والصور', description: 'ألعاب تقوّي العين لتمييز الحروف ومطابقتها بالصور', cover: 'category-letters', order: 3 },
-  { name: 'القراءة والفهم', description: 'من تركيب الكلمات إلى فهم القصص القصيرة', cover: 'category-reading', order: 4 },
+  { name: 'البرنامج العلاجي', description: 'الرحلة الأساسية خطوة بخطوة: من الاستماع إلى فهم القراءة', cover: 'art-category-program', order: 1 },
+  { name: 'الأصوات والاستماع', description: 'ألعاب تدرّب الأذن على تمييز الأصوات وتذكّرها', cover: 'art-category-listening', order: 2 },
+  { name: 'الحروف والصور', description: 'ألعاب تقوّي العين لتمييز الحروف ومطابقتها بالصور', cover: 'art-category-letters', order: 3 },
+  { name: 'القراءة والفهم', description: 'من تركيب الكلمات إلى فهم القصص القصيرة', cover: 'art-category-reading', order: 4 },
 ];
 
 const ROADMAPS: RoadmapSpec[] = [
   {
     name: 'الرحلة العلاجية',
     description: 'تسع محطات تأخذك من الاستماع الجيد إلى القراءة بثقة',
-    cover: 'roadmap-main',
+    cover: 'art-roadmap-main',
     category: 'البرنامج العلاجي',
   },
   {
     name: 'رحلة الأصوات',
     formerNames: ['رحلة الأصوات (تجريبية)'],
     description: 'استمع جيدًا وميّز الأصوات في بداية الكلمات',
-    cover: 'roadmap-sounds',
+    cover: 'art-roadmap-sounds',
     category: 'الأصوات والاستماع',
     skillCodes: ['AUDITORY_PERCEPTION', 'DECODING'],
   },
   {
     name: 'جزيرة الذاكرة السمعية',
     description: 'تذكّر ما تسمعه واربطه بالكلمات والصور',
-    cover: 'roadmap-auditory-memory',
+    cover: 'art-roadmap-auditory-memory',
     category: 'الأصوات والاستماع',
     skillCodes: ['AUDITORY_PERCEPTION', 'VOCABULARY'],
   },
@@ -80,14 +85,14 @@ const ROADMAPS: RoadmapSpec[] = [
     name: 'رحلة الحروف والصور',
     formerNames: ['رحلة الحروف والصور (تجريبية)'],
     description: 'طابق كل حرف بصورته واكتشف الحرف المختلف',
-    cover: 'roadmap-letters',
+    cover: 'art-roadmap-letters',
     category: 'الحروف والصور',
     skillCodes: ['VISUAL_PERCEPTION', 'VOCABULARY'],
   },
   {
     name: 'مغامرة العين الذكية',
     description: 'عين ذكية تلاحظ الفروق وتركّب الكلمات',
-    cover: 'roadmap-smart-eye',
+    cover: 'art-roadmap-smart-eye',
     category: 'الحروف والصور',
     skillCodes: ['VISUAL_PERCEPTION', 'DECODING'],
   },
@@ -95,14 +100,14 @@ const ROADMAPS: RoadmapSpec[] = [
     name: 'رحلة القراءة',
     formerNames: ['رحلة القراءة (تجريبية)'],
     description: 'ركّب الكلمات، اقرأ، ثم افهم',
-    cover: 'roadmap-reading',
+    cover: 'art-roadmap-reading',
     category: 'القراءة والفهم',
     skillCodes: ['DECODING', 'VOCABULARY', 'READING_COMPREHENSION'],
   },
   {
     name: 'حكايات قصيرة',
     description: 'كلمات جديدة وقصص قصيرة ممتعة',
-    cover: 'roadmap-stories',
+    cover: 'art-roadmap-stories',
     category: 'القراءة والفهم',
     skillCodes: ['VOCABULARY', 'READING_COMPREHENSION'],
   },
@@ -132,6 +137,22 @@ async function coverAssetId(slug: string): Promise<string> {
   return asset.id;
 }
 
+/**
+ * The cover a row should have: the current demo art when it has none or still
+ * shows an earlier demo picture from this script; otherwise (an admin upload)
+ * its own cover, untouched.
+ */
+async function demoCoverFor(currentAssetId: string | null, slug: string): Promise<string> {
+  if (currentAssetId !== null) {
+    const current = await prisma.asset.findUnique({ where: { id: currentAssetId }, select: { originalName: true } });
+    const isOldDemo = current?.originalName?.startsWith('demo-') === true && current.originalName !== `demo-${slug}.webp`;
+    if (!isOldDemo) {
+      return currentAssetId;
+    }
+  }
+  return coverAssetId(slug);
+}
+
 async function seedCategory(spec: CategorySpec): Promise<string> {
   const existing = await prisma.roadmapCategory.findFirst({ where: { name: spec.name } });
   if (!existing) {
@@ -145,10 +166,10 @@ async function seedCategory(spec: CategorySpec): Promise<string> {
     where: { id: existing.id },
     data: {
       description: existing.description ?? spec.description,
-      coverAssetId: existing.coverAssetId ?? (await coverAssetId(spec.cover)),
+      coverAssetId: await demoCoverFor(existing.coverAssetId, spec.cover),
     },
   });
-  console.log(`category ${spec.name}: kept (missing fields filled)`);
+  console.log(`category ${spec.name}: kept (missing fields filled, demo cover current)`);
   return existing.id;
 }
 
@@ -238,10 +259,12 @@ async function seedRoadmap(spec: RoadmapSpec, categoryIds: Map<string, string>):
       name: spec.name,
       description: existing.description ?? spec.description,
       categoryId: existing.categoryId ?? categoryId,
-      coverAssetId: existing.coverAssetId ?? (await coverAssetId(spec.cover)),
+      coverAssetId: await demoCoverFor(existing.coverAssetId, spec.cover),
     },
   });
-  console.log(`roadmap ${spec.name}: ${existing.name === spec.name ? 'kept' : `renamed from ${existing.name}`} (missing fields filled)`);
+  console.log(
+    `roadmap ${spec.name}: ${existing.name === spec.name ? 'kept' : `renamed from ${existing.name}`} (missing fields filled, demo cover current)`,
+  );
 }
 
 async function main(): Promise<void> {

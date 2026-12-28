@@ -14,12 +14,16 @@ export class SoundsService implements OnModuleInit {
     private readonly assets: AssetsService,
   ) {}
 
-  /** One slot per catalog entry (idempotent; admin edits are never reset). */
+  /**
+   * One slot per catalog entry. Idempotent: the catalog owns group, label and
+   * description (kept in sync); the admin's enabled flag, volume and clips are
+   * never reset.
+   */
   async onModuleInit(): Promise<void> {
     for (const def of SOUND_EVENTS) {
       await this.prisma.soundEvent.upsert({
         where: { key: def.key },
-        update: {},
+        update: { group: def.group, label: def.label, description: def.description },
         create: {
           key: def.key,
           group: def.group,

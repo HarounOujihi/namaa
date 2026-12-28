@@ -1,0 +1,165 @@
+/* Journey screen chrome: the roadmap switcher and the progress chips, as white
+   pills floating on the sky above the map. */
+
+.journey-bar {
+  width: min(720px, 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+/* Roadmap switcher: one row of pills that scrolls sideways and snaps. */
+.roadmap-tabs {
+  max-width: 100%;
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 10px;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+  /* room for the pills' shadows inside the scroll box */
+  padding: 4px 8px 16px;
+  margin-bottom: -10px;
+}
+
+.roadmap-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.roadmap-tab {
+  flex: 0 0 auto;
+  min-height: 50px;
+  padding: 6px 22px;
+  white-space: nowrap;
+  scroll-snap-align: center;
+  font-family: inherit;
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: var(--ink-soft);
+  background: var(--card);
+  border: 0;
+  border-radius: 999px;
+  box-shadow: var(--shadow-pill);
+  cursor: pointer;
+  transition: transform 0.1s ease;
+}
+
+.roadmap-tab:active {
+  transform: scale(0.96);
+}
+
+.roadmap-tab:focus-visible {
+  outline: 4px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* the active journey: blue-tinted like the active bottom-bar item */
+.roadmap-tab.is-active {
+  color: var(--blue-deep);
+  background: var(--blue-soft);
+  box-shadow:
+    inset 0 0 0 2px rgba(27, 154, 224, 0.35),
+    var(--shadow-pill);
+}
+
+.journey-progress-line {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+.journey-chip {
+  min-height: 46px;
+  padding: 4px 18px 4px 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 1.1rem;
+  font-weight: 800;
+  color: var(--ink);
+  white-space: nowrap;
+  background: var(--card);
+  border-radius: 999px;
+  box-shadow: var(--shadow-pill);
+}
+
+.journey-chip-art {
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+}
+
+/* Wide screens: switcher and chips share one row above the map. */
+@media (min-width: 760px) {
+  .journey-bar {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .roadmap-tabs {
+    min-width: 0;
+  }
+}
+
+/* Phones held sideways: switcher and chips share one row so the sideways
+   map gets the rest of the short screen. */
+@media (max-height: 500px) and (orientation: landscape) {
+  .screen.journey-screen {
+    gap: 8px;
+    padding-bottom: 8px;
+  }
+
+  .journey-bar {
+    width: 100%;
+    flex-direction: row;
+    justify-content: center;
+    gap: 10px;
+  }
+
+  .roadmap-tabs {
+    flex: 0 1 auto;
+    min-width: 0;
+    padding-bottom: 12px;
+    margin-bottom: -8px;
+  }
+
+  .roadmap-tab {
+    min-height: 46px;
+    padding: 4px 18px;
+    font-size: 1rem;
+  }
+
+  .journey-progress-line {
+    flex-wrap: nowrap;
+    flex-shrink: 0;
+  }
+
+  .journey-chip {
+    min-height: 46px;
+    font-size: 1rem;
+  }
+
+  .journey-chip-art {
+    width: 26px;
+    height: 26px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .roadmap-tab,
+  .roadmap-tab:active {
+    transition: none;
+    transform: none;
+  }
+}
+
+@supports not (width: min(1px, 2px)) {
+  .journey-bar {
+    width: 100%;
+    max-width: 720px;
+  }
+}

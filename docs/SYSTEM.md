@@ -125,10 +125,16 @@ Stars appear in the child's feedback banner as soon as the attempt submission re
 ### Badges (وسام)
 One per skill: **"بطل \<skill\>"** — granted when the skill's stage is fully completed (all items succeeded). Granted retroactively too: existing progress is honored the first time the engine runs.
 
-### Customization shop (متجر الوشاح)
+### Owl shop (متجر البومة)
 Items with prices in points (scarves 30, halos 80). Purchase → ownership (`child_rewards`) + SPENT transaction. The child may **equip** one item:
-- **Scarf items** → a real colored scarf drawn around the owl's neck (journey map, rewards screen, shop previews)
+- **Scarf items** → a real colored scarf drawn around the owl's neck (journey map, achievements tab, shop previews)
 - **Halo items** → a colored glow around the owl
+
+### Hero characters (شخصية البطل)
+The child picks boy/girl and a hero in the character picker (the profile pill; it opens by itself on the home until a first pick). The catalog is `packages/characters`: two base heroes (البطل الصغير، البطلة اللطيفة) are free; the others (رائد/رائدة الفضاء 10⭐، المستكشف/ة 25⭐، الفنان/ة 45⭐، البطل/ة الخارق/ة 70⭐، العالِم/ة 100⭐) **open with lifetime stars — nothing is spent**. `PUT /play/:childId/character` saves `gender` + `character` on the child profile (any linked adult session; the API refuses locked heroes). The hero is the child's avatar everywhere (profile pill, children picker, parents' area, results).
+
+### Stickers (الملصقات)
+One collectible sticker per station that has activities, earned when the station is complete (derived from progress — no extra data). Each station hashes to one of 40 animals/treats and keeps it; unearned ones show as silhouettes.
 
 ### What deliberately doesn't exist
 No leaderboards, no comparisons between children — progress is only ever compared to the child's own history (per the brief).
@@ -145,16 +151,23 @@ No leaderboards, no comparisons between children — progress is only ever compa
 
 ## 7. The child experience
 
-- **Entry**: logged-out visitors land on the public landing page (the idea, how it works, expert-designed programs and the 9 skills, child-safe design, family & specialist features) with a single **تسجيل الدخول** button — any parent or specialist account signs in there, no role choice. A signed-in device opens straight on the child picker; children never log in. Optional per-child PIN for shared tablets.
-- **URLs** (real paths, shareable, browser back works): `/` landing · `/login` · `/children` picker · `/children/<id>/results` · `/play` library home · `/categories/<id>` (`other` = uncategorized) · `/roadmaps/<id>` journey · `/roadmaps/<id>/stages/<order>` · `/roadmaps/<id>/stages/<order>/activities/<order>` · `/rewards` · `/assessment`. Opening a protected link while logged out goes through `/login?next=…` and the picker, then lands on the link. The picked child is remembered per device.
-- **Library**: `/play` shows the categories page — a "تابع رحلتك" card for the most recently active unfinished roadmap, then category cards (uncategorized roadmaps form a "رحلات أخرى" bucket). A category page lists its roadmaps; each card shows, **before opening**, whether it is new / in progress / completed, passed stages, stars earned in that roadmap, the current stage and last activity. With a single bucket the categories page is skipped; with a single roadmap its journey opens directly. Entering a roadmap records it as opened (`child_roadmap_progress`).
-- **Journey screen**: page header (back, greeting, 🎁), a horizontally scrolling switcher for roadmaps in the same category (or a roadmap chip when it is alone), passed-stages and stars chips, the island map, and (if unassessed) the assessment banner.
-- **Back navigation**: every screen uses the same page header with a round back button that goes to its parent screen (activity → stage → journey → category → library → children picker); there is no "exit" button inside the child area — logout lives on the picker. A link into a **locked** stage opens that roadmap's journey instead.
+- **Look («رفيق»)**: a soft sky behind every screen (gradient, clouds, sparkles), white pill controls, vivid gradient cards with 3D art popping out of their tops (Microsoft Fluent 3D emoji, MIT — `apps/child/src/assets/art`), Baloo Bhaijaan 2 for the interface and Noto Naskh Arabic for reading content (letters, words, sentences). Works in phone portrait, phone landscape (compact chrome) and on tablets/desktops.
+- **Entry**: logged-out visitors land on the public landing page (the idea, how it works, expert-designed programs and the 9 skills, child-safe design, family & specialist features) with a single **تسجيل الدخول** button — any parent or specialist account signs in there, no role choice. A signed-in device opens on the children picker («من يلعب اليوم؟», big round heroes); children never log in.
+- **URLs** (real paths, shareable, browser back works): `/` landing · `/login` · `/children` picker · `/parents` parents' area · `/children/<id>/results` · `/play` home · `/games` · `/games/<type>` · `/stickers` · `/achievements` · `/categories/<id>` (`other` = uncategorized) · `/roadmaps/<id>` journey · `/roadmaps/<id>/stages/<order>` · `/roadmaps/<id>/stages/<order>/activities/<order>` · `/assessment`. Opening a protected link while logged out goes through `/login?next=…` and the picker, then lands on the link. The picked child is remembered per device.
+- **Home and tabs**: a top bar (the child's pill — hero, name, coins — opening the character picker; the title; «منطقة الوالدين») and a bottom bar with four tabs:
+  - **الرئيسية** `/play`: one sideways rail of world cards. «رحلة التعارف» (the diagnostic) leads until it is taken; with several categories a «تابع رحلتك» shortcut follows, then one card per category (uncategorized roadmaps form «رحلات أخرى»); a single group lists its roadmaps directly. Each card shows passed stations as a pill with a percentage and the next step (ابدأ / تابع / العب مجددًا). The cover uploaded in the admin is the card's pop-out picture (a transparent PNG/WebP looks best); without one, a stable 3D picture. Entering a roadmap records it as opened (`child_roadmap_progress`).
+  - **ألعاب** `/games`: every activity the child may open now, grouped by game type (لعبة الذاكرة، ركّب الكلمة، استمع وطابق، أين الصوت؟، طابق الصورة، رتّب بالترتيب، اختر الجواب); `/games/<type>` lists them, and one plays once then comes back to the list.
+  - **الملصقات** `/stickers`: the sticker album (see §5).
+  - **الإنجازات** `/achievements`: coins, stars and badges, the badge wall and the owl shop.
+- **Category page** `/categories/<id>`: the category's roadmaps as the same rail of cards.
+- **Journey screen**: a switcher for roadmaps of the same category, passed-stations and stars pills, and the sky map (sideways in phone landscape) with the owl on the current stop.
+- **Parents' area** `/parents`: behind a grown-up question (a small multiplication) — the children (results, settings incl. the daily limit, play), adding a child, a specialist's invite code, switching child, signing out. The goodnight screen's settings shortcut asks the same question.
+- **Back navigation**: every screen below the tabs uses the same page header with a round back button that goes to its parent screen (activity → stage → journey → category → home); the tabs themselves replace each other in history. A link into a **locked** stage opens that roadmap's journey instead.
 - **Numbers & forms**: all numbers use Western digits (123), in the child app and the parent/specialist portal. Every form confirm button is green, a destructive confirm is red, cancel is a neutral outlined button.
-- **Browser support** (shared links open on old phones and inside WhatsApp/Facebook): browsers since ~2018 (Chrome 64, iOS 12) get the regular bundle; older ones (back to Chrome 49 / Android 5, iOS 10.3) automatically get a separate compatibility bundle with polyfills (`@vitejs/plugin-legacy`), and the CSS is lowered for them (LightningCSS + `@supports not` fallbacks for `min()/clamp()` and `aspect-ratio`). The page is never blank: `index.html` shows the owl + "جارٍ التحميل…" from the first byte, switches to "افتح الرابط في Chrome أو Safari بعد تحديثه" with a retry button if the browser can't run the app (or after 20 s), and an app-wide error boundary shows a calm recovery screen for unexpected errors.
+- **Browser support** (shared links open on old phones and inside WhatsApp/Facebook): browsers since ~2018 (Chrome 64, iOS 12) get the regular bundle; older ones (back to Chrome 49 / Android 5, iOS 10.3) automatically get a separate compatibility bundle with polyfills (`@vitejs/plugin-legacy`), and the CSS is lowered for them (LightningCSS + `@supports not` fallbacks for `min()/clamp()`). The page is never blank: `index.html` shows the owl + "جارٍ التحميل…" from the first byte, switches to "افتح الرابط في Chrome أو Safari بعد تحديثه" with a retry button if the browser can't run the app (or after 20 s), and an app-wide error boundary shows a calm recovery screen for unexpected errors.
 - **Stage screen**: "✓ x من y" progress and a ✓ on every activity already passed **in this roadmap** (from the server, so it survives reloads).
-- **Play**: exercises render through the engine with uploaded audio assets; an exercise without audio for a moment is simply silent. A wrong answer offers "🔁 حاول مرة أخرى" (a fresh recorded attempt) or "التالي"; only a correct answer marks the activity done. Positive-only feedback everywhere.
-- **Screen time**: the parent sets a daily limit (5–480 min). The child app tracks minutes per day and shows a gentle goodnight screen ("🌙 انتهى وقت الرحلة لهذا اليوم") when reached — advisory in-app, never a hard lock mid-flow.
+- **Play**: exercises render through the engine with uploaded audio assets; a part without audio has no sound button and stays silent. A wrong answer offers "🔁 حاول مرة أخرى" (a fresh recorded attempt) or "التالي"; only a correct answer marks the activity done. Positive-only feedback everywhere (green celebration, soft amber retry — never red).
+- **Screen time**: the parent sets a daily limit (5–480 min). The child app tracks minutes per day and shows a gentle goodnight screen ("انتهى وقت الرحلة لهذا اليوم") when reached — advisory in-app, never a hard lock mid-flow.
 
 ---
 
@@ -194,8 +207,10 @@ All rules are enforced **server-side** (verified with 403 tests); the child is s
 | Analytics (all computed on demand) | `apps/api/src/analytics/` |
 | Exercise evaluators + Arabic utils (32 tests) | `packages/exercise-core/` |
 | Exercise renderers | `packages/exercise-engine/` |
+| Hero characters catalog | `packages/characters/` |
+| Child design system (tokens, sky, chrome) + 3D art | `apps/child/src/styles.css`, `apps/child/src/art.ts`, `apps/child/src/assets/art/` |
 | Journey map | `apps/child/src/components/JourneyMap.tsx` |
-| Child routes, library pages + navigation rules | `apps/child/src/App.tsx`, `apps/child/src/screens/PlayRoutes.tsx`, `apps/child/src/screens/PlayLayout.tsx`, `apps/child/src/play-views.ts` |
+| Child routes, tabs + navigation rules | `apps/child/src/App.tsx`, `apps/child/src/screens/PlayRoutes.tsx`, `apps/child/src/screens/PlayLayout.tsx`, `apps/child/src/play-views.ts`, `apps/child/src/collections.ts` (games + stickers) |
 | Public landing page | `apps/child/src/screens/LandingPage.tsx` |
 | Browser support (legacy bundle, CSS targets) | `apps/child/vite.config.ts`, boot screen in `apps/child/index.html`, `apps/child/src/components/ErrorBoundary.tsx` |
 | Exercise-type contract | `plans/exercise_type_spec.md` |

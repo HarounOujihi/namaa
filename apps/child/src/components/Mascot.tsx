@@ -5,7 +5,7 @@ export interface MascotProps {
 
 export function Mascot({ scarfColor = null }: MascotProps) {
   return (
-    <svg className="mascot" viewBox="0 0 140 150" role="img" aria-label="بومة رحلتي">
+    <svg className="mascot" viewBox="0 0 140 150" role="img" aria-label="بومة رفيق">
       <path d="M34 46 L40 12 L62 36 Z" fill="#8a5a2b" />
       <path d="M106 46 L100 12 L78 36 Z" fill="#8a5a2b" />
       <ellipse cx="70" cy="85" rx="50" ry="55" fill="#a9713d" />

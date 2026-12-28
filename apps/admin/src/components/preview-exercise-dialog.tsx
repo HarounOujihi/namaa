@@ -44,8 +44,8 @@ export function PreviewExerciseDialog({
         <DialogHeader>
           <DialogTitle>Preview exercise</DialogTitle>
           <DialogDescription>
-            {typeName} ({typeCode}). Assets are not previewed here; text and audio
-            fallbacks are shown.
+            {typeName} ({typeCode}). Pictures and audio are not loaded here: the text is shown,
+            and parts without audio have no sound button (as in the child app).
           </DialogDescription>
         </DialogHeader>
         <div dir="rtl">

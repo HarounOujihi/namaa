@@ -223,7 +223,7 @@ export function AudioManagerDialog({
   function renderCurrent(path: AudioPath): ReactNode {
     const asset = path.currentId === null ? undefined : assetById.get(path.currentId);
     if (path.currentId === null) {
-      return <p className="text-xs text-muted-foreground">unset — TTS fallback</p>;
+      return <p className="text-xs text-muted-foreground">unset — silent (no sound button)</p>;
     }
     if (asset === undefined) {
       return (
@@ -290,7 +290,7 @@ export function AudioManagerDialog({
         ) : null}
         {choice.kind === "clear" ? (
           <p className="text-xs text-amber-600 dark:text-amber-400">
-            will be removed — the app speaks the text fallback (TTS)
+            will be removed — this part becomes silent (no sound button in the app)
           </p>
         ) : null}
         <div className="flex flex-wrap items-center gap-2">
@@ -339,8 +339,9 @@ export function AudioManagerDialog({
           <DialogDescription>
             Attach recorded audio to every{" "}
             <code className="font-mono text-xs">*audioAssetId</code> field in this
-            configuration. Clearing a field removes the asset id so the child app speaks the
-            text fallback (TTS). Applied changes are written back to the JSON editor.
+            configuration. Clearing a field removes the asset id, so that part is silent in the
+            child app (there is no text-to-speech). Applied changes are written back to the JSON
+            editor.
           </DialogDescription>
         </DialogHeader>
         <input

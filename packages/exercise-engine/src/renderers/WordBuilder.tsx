@@ -2,7 +2,18 @@ import { useEffect, useMemo, useState } from "react";
 import type { WordBuilderConfig } from "@dyslexia/exercise-core";
 import type { RendererProps } from "../contract.js";
 import { InstructionText, PlaySoundButton } from "../ui.js";
-import { instructionText, poolGrid, poolTile, poolTileUsed, promptCard, slotTile, slotsRow, stack } from "../styles.js";
+import {
+  instructionText,
+  poolGrid,
+  poolTile,
+  poolTileLocked,
+  poolTileUsed,
+  promptCard,
+  slotTile,
+  slotTileFilled,
+  slotsRow,
+  stack,
+} from "../styles.js";
 import { assetUrl, shuffle } from "../utils.js";
 
 /** Build the word by tapping pieces into ordered slots; auto-submits when full. */
@@ -62,7 +73,7 @@ export function WordBuilder({ configuration, assetUrls, locked, onSubmit }: Rend
       <InstructionText>استمع للكلمة ثم ابنِها من القطع</InstructionText>
       <div style={{ ...promptCard, flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 16 }}>
         <PlaySoundButton audioUrl={audioUrl} label="استمع إلى الكلمة" />
-        <p style={{ ...instructionText, alignSelf: "center", margin: 0 }}>
+        <p style={{ ...instructionText, flex: "1 1 180px", alignSelf: "center", textAlign: audioUrl !== undefined ? "right" : "center" }}>
           اضغط قطعة لملء الفراغ التالي، واضغط فراغًا ممتلئًا لإعادة القطعة
         </p>
       </div>
@@ -71,7 +82,7 @@ export function WordBuilder({ configuration, assetUrls, locked, onSubmit }: Rend
           <button
             key={index}
             type="button"
-            style={slotTile}
+            style={pieceId === null ? slotTile : slotTileFilled}
             disabled={locked || pieceId === null}
             aria-label={pieceId === null ? "فراغ" : "أعد القطعة إلى الأسفل"}
             onClick={() => removePiece(index)}
@@ -87,7 +98,7 @@ export function WordBuilder({ configuration, assetUrls, locked, onSubmit }: Rend
             <button
               key={piece.id}
               type="button"
-              style={used ? poolTileUsed : poolTile}
+              style={used ? poolTileUsed : locked ? poolTileLocked : poolTile}
               disabled={locked || used}
               onClick={() => placePiece(piece.id)}
             >

@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { ReactNode } from "react";
 import { Navigate, Outlet, matchPath, useLocation, useNavigate, useOutletContext } from "react-router-dom";
 import {
   ApiError,
@@ -14,10 +13,24 @@ import {
 import { loadActiveChildId } from "../auth";
 import { useSignedIn } from "../auth-context";
 import { initChildSounds, playSoundEvent, unlockAudio } from "../sound-player";
+import { Art } from "../components/Art";
+import { CharacterDialog } from "../components/CharacterDialog";
 import { ChildSettingsDialog } from "../components/ChildSettingsDialog";
-import { PageHeader } from "../components/PageHeader";
+import { HubFrame, HubNotice, HubTitle } from "../components/HubScreen";
+import { ParentGate } from "../components/ParentGate";
+import { RailSkeleton } from "../components/WorldRail";
 import { pathOf, withNext } from "../navigation";
-import { CHILDREN_PATH, NO_COMPLETED_ITEMS, PLAY_PATH, findRoadmap, mergedProgress, playableItems } from "../play-views";
+import {
+  ACHIEVEMENTS_PATH,
+  CHILDREN_PATH,
+  GAMES_PATH,
+  NO_COMPLETED_ITEMS,
+  PLAY_PATH,
+  STICKERS_PATH,
+  findRoadmap,
+  mergedProgress,
+  playableItems,
+} from "../play-views";
 import type { PlayLibrary } from "../play-views";
 import type {
   Child,
@@ -29,7 +42,7 @@ import type {
   PlayStage,
   PlayStageItem,
 } from "../types";
-import { LibrarySkeleton } from "./RoadmapLibrary";
+import "./play-layout.css";
 
 /** What every play route shares: the active child's library, rewards, settings and this session's progress. */
 export interface PlayContextValue {
@@ -45,12 +58,12 @@ export interface PlayContextValue {
   recommendations: PlayRecommendation[];
   /** Items completed this session, per roadmap, so switching journeys never mixes checkmarks. */
   completedByRoadmap: ReadonlyMap<string, ReadonlySet<string>>;
-  /** The roadmap the child last entered (the owl sits on its card). */
-  activeRoadmapId: string | null;
   progressOf: (roadmap: PlayRoadmapSummary) => PlayRoadmapProgress;
   reload: (silent?: boolean) => Promise<void>;
   onRewardsLoaded: (rewards: PlayRewards) => void;
   onAuthExpired: () => void;
+  /** Opens the character picker (the profile pill). */
+  openHeroPicker: () => void;
   /** Records an answered activity: session checkmark, rewards refresh, stage-complete sound + background refresh. */
   recordExerciseDone: (roadmap: PlayRoadmapSummary, stage: PlayStage, item: PlayStageItem, succeeded: boolean) => void;
 }
@@ -64,6 +77,18 @@ type ActiveChildState =
   | { kind: "ready"; child: Child }
   | { kind: "missing" }
   | { kind: "error"; message: string };
+
+/** Paths where the library is on screen: coming back to one after playing quietly refreshes progress. */
+function isLibrarySurface(pathname: string): boolean {
+  return (
+    pathname === PLAY_PATH ||
+    pathname === STICKERS_PATH ||
+    pathname === ACHIEVEMENTS_PATH ||
+    pathname === GAMES_PATH ||
+    pathname.startsWith(`${GAMES_PATH}/`) ||
+    pathname.startsWith("/categories/")
+  );
+}
 
 /**
  * Active-child guard: the device's child (localStorage) must still be one of
@@ -97,25 +122,29 @@ export function ActiveChildLayout() {
     void resolveChild();
   }, [resolveChild]);
 
+  const handleChildChange = useCallback((child: Child): void => {
+    setState({ kind: "ready", child });
+  }, []);
+
   if (state.kind === "missing") {
     return <Navigate to={withNext(CHILDREN_PATH, pathOf(location))} replace />;
   }
   if (state.kind === "ready") {
-    return <PlaySession key={state.child.id} child={state.child} token={auth.accessToken} onAuthExpired={expire} />;
+    return (
+      <PlaySession
+        key={state.child.id}
+        child={state.child}
+        token={auth.accessToken}
+        onAuthExpired={expire}
+        onChildChange={handleChildChange}
+      />
+    );
   }
   return (
-    <main className="screen child-home is-library">
-      <PageHeader title="رحلتي" parent={CHILDREN_PATH} className="is-wide" />
-      {state.kind === "loading" ? <LibrarySkeleton /> : null}
+    <main className="hub play-boot">
+      {state.kind === "loading" ? <RailSkeleton /> : null}
       {state.kind === "error" ? (
-        <div className="card retry-card">
-          <p className="form-error" role="alert">
-            {state.message}
-          </p>
-          <button type="button" className="big-button" onClick={() => void resolveChild()}>
-            إعادة المحاولة
-          </button>
-        </div>
+        <HubNotice art="ui-owl" text={state.message} action={{ label: "إعادة المحاولة", onClick: () => void resolveChild() }} />
       ) : null}
     </main>
   );
@@ -125,49 +154,67 @@ interface PlaySessionProps {
   child: Child;
   token: string;
   onAuthExpired: () => void;
+  /** The child's profile changed in this session (a saved hero). */
+  onChildChange: (child: Child) => void;
 }
 
-/** The soft screen-time goodnight screen; mounts once with its own sound moment. */
+/** The soft screen-time goodnight screen; mounts once with its own sound moment. The grown-ups' shortcut asks the grown-up question first. */
 function GoodnightScreen({
+  token,
+  child,
   onContinue,
-  onParentSettings,
-  showSettings,
+  onAuthExpired,
+  onSettingsSaved,
 }: {
+  token: string;
+  child: Child;
   onContinue: () => void;
-  onParentSettings: () => void;
-  showSettings: ReactNode;
+  onAuthExpired: () => void;
+  onSettingsSaved: () => void;
 }) {
+  const [step, setStep] = useState<"none" | "gate" | "settings">("none");
   useEffect(() => {
     playSoundEvent("system.goodnight");
   }, []);
   return (
-    <main className="screen child-home">
-      <div className="card assessment-banner" style={{ maxWidth: 420, marginTop: 80 }}>
-        <h1 className="assessment-banner-title">🌙 انتهى وقت الرحلة لهذا اليوم</h1>
-        <p className="assessment-banner-subtitle">استرح الآن — نلتقي بمغامرة جديدة غدًا!</p>
-        <button type="button" className="big-button" onClick={onContinue}>
+    <main className="screen goodnight-screen">
+      <section className="card goodnight-card">
+        <Art name="ui-moon" className="goodnight-moon" />
+        <h1 className="goodnight-title">انتهى وقت الرحلة لهذا اليوم</h1>
+        <p className="goodnight-text">استرح الآن، نلتقي بمغامرة جديدة غدًا!</p>
+        <button type="button" className="big-button confirm" onClick={onContinue}>
           إلى اللقاء 👋
         </button>
-        <button type="button" className="goodnight-parent-link" onClick={onParentSettings}>
+        <button type="button" className="text-button goodnight-parent-link" onClick={() => setStep("gate")}>
           ولي الأمر: تعديل الحد اليومي
         </button>
-      </div>
-      {showSettings}
+      </section>
+      {step === "gate" ? <ParentGate onCancel={() => setStep("none")} onPass={() => setStep("settings")} /> : null}
+      {step === "settings" ? (
+        <ChildSettingsDialog
+          token={token}
+          child={child}
+          onAuthExpired={onAuthExpired}
+          onClose={() => setStep("none")}
+          onSaved={onSettingsSaved}
+        />
+      ) : null}
     </main>
   );
 }
 
-/** One child's play session: data, rewards, screen time and the goodnight screen around the play routes. */
-function PlaySession({ child, token, onAuthExpired }: PlaySessionProps) {
+/** One child's play session: data, rewards, screen time, the character picker and the goodnight screen around the play routes. */
+function PlaySession({ child, token, onAuthExpired, onChildChange }: PlaySessionProps) {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const [library, setLibrary] = useState<PlayLibrary | null>(null);
   const [assessment, setAssessment] = useState<PlayAssessment | null>(null);
   const [rewards, setRewards] = useState<PlayRewards | null>(null);
-  const [activeRoadmapId, setActiveRoadmapId] = useState<string | null>(null);
   const [recommendations, setRecommendations] = useState<PlayRecommendation[]>([]);
   const [dailyLimitReached, setDailyLimitReached] = useState(false);
-  const [showLimitDialog, setShowLimitDialog] = useState(false);
+  const [heroOpen, setHeroOpen] = useState(false);
+  // The picker opens by itself once per session on the home, until a hero is saved.
+  const heroPromptedRef = useRef(false);
   const limitRef = useRef<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -177,7 +224,7 @@ function PlaySession({ child, token, onAuthExpired }: PlaySessionProps) {
   // Roadmaps opened this session (ISO time): cards flip to "تابع" before the server catches up.
   const [openedLocally, setOpenedLocally] = useState<ReadonlyMap<string, string>>(() => new Map());
 
-  // Best-effort alongside everything else: the map's owl ring color comes
+  // Best-effort alongside everything else: coins and the map's owl ring come
   // from here, but the journey must never wait on it.
   const refreshRewards = useCallback((): void => {
     void getPlayRewards(token, child.id)
@@ -185,9 +232,13 @@ function PlaySession({ child, token, onAuthExpired }: PlaySessionProps) {
       .catch(() => undefined);
   }, [token, child.id]);
 
-  // Stable identity: RewardsScreen refetches on mount and pushes results up.
+  // Stable identity: the achievements tab refetches on mount and pushes results up.
   const handleRewardsLoaded = useCallback((data: PlayRewards): void => {
     setRewards(data);
+  }, []);
+
+  const openHeroPicker = useCallback((): void => {
+    setHeroOpen(true);
   }, []);
 
   const reloadSettings = useCallback((): void => {
@@ -213,7 +264,7 @@ function PlaySession({ child, token, onAuthExpired }: PlaySessionProps) {
       reloadSettings();
       refreshRewards();
       try {
-        // The assessment banner is optional garnish: if its endpoint hiccups
+        // The diagnostic card is optional garnish: if its endpoint hiccups
         // the stations must still load, so only auth errors propagate from it.
         const [roadmapsData, assessmentData] = await Promise.all([
           getPlayRoadmaps(token, child.id),
@@ -285,6 +336,14 @@ function PlaySession({ child, token, onAuthExpired }: PlaySessionProps) {
     };
   }, [child.id]);
 
+  // A child without a hero meets the picker on the home (once per session).
+  useEffect(() => {
+    if (child.character === null && library !== null && pathname === PLAY_PATH && !heroPromptedRef.current) {
+      heroPromptedRef.current = true;
+      setHeroOpen(true);
+    }
+  }, [child.character, library, pathname]);
+
   // Entering a roadmap (card tap, tab switch, deep link) marks it opened once
   // per entry; moving between its map, stages and activities is the same entry.
   const roadmapParam = matchPath("/roadmaps/:roadmapId/*", pathname)?.params.roadmapId ?? null;
@@ -294,21 +353,20 @@ function PlaySession({ child, token, onAuthExpired }: PlaySessionProps) {
     if (enteredRoadmapId === null) {
       return;
     }
-    setActiveRoadmapId(enteredRoadmapId);
     const openedAt = new Date().toISOString();
     setOpenedLocally((current) => new Map(current).set(enteredRoadmapId, openedAt));
     void openPlayRoadmap(token, child.id, enteredRoadmapId).catch(() => undefined);
   }, [enteredRoadmapId, token, child.id]);
 
-  // Back on the library after playing: quietly pull fresh stars and progress.
-  const isLibrarySurface = pathname === PLAY_PATH || pathname.startsWith("/categories/");
+  // Back on a library surface after playing: quietly pull fresh stars and progress.
+  const onLibrarySurface = isLibrarySurface(pathname);
   const wasLibraryRef = useRef(true);
   useEffect(() => {
-    if (isLibrarySurface && !wasLibraryRef.current) {
+    if (onLibrarySurface && !wasLibraryRef.current) {
       void loadHomeData(true);
     }
-    wasLibraryRef.current = isLibrarySurface;
-  }, [isLibrarySurface, loadHomeData]);
+    wasLibraryRef.current = onLibrarySurface;
+  }, [onLibrarySurface, loadHomeData]);
 
   const recordExerciseDone = useCallback(
     (roadmap: PlayRoadmapSummary, stage: PlayStage, item: PlayStageItem, succeeded: boolean): void => {
@@ -334,42 +392,46 @@ function PlaySession({ child, token, onAuthExpired }: PlaySessionProps) {
     [completedByRoadmap, loadHomeData, refreshRewards],
   );
 
+  const heroDialog = heroOpen ? (
+    <CharacterDialog
+      token={token}
+      child={child}
+      stars={rewards?.stars ?? null}
+      onAuthExpired={onAuthExpired}
+      onClose={() => setHeroOpen(false)}
+      onSaved={(hero) => {
+        setHeroOpen(false);
+        onChildChange({ ...child, gender: hero.gender, character: hero.character });
+      }}
+    />
+  ) : null;
+
   if (dailyLimitReached) {
     return (
       <GoodnightScreen
+        token={token}
+        child={child}
         onContinue={() => void navigate(CHILDREN_PATH)}
-        onParentSettings={() => setShowLimitDialog(true)}
-        showSettings={
-          showLimitDialog ? (
-            <ChildSettingsDialog
-              token={token}
-              child={child}
-              onAuthExpired={onAuthExpired}
-              onClose={() => setShowLimitDialog(false)}
-              onSaved={reloadSettings}
-            />
-          ) : null
-        }
+        onAuthExpired={onAuthExpired}
+        onSettingsSaved={reloadSettings}
       />
     );
   }
 
   if (library === null) {
     return (
-      <main className="screen child-home is-library">
-        <PageHeader title={`مرحبًا، ${child.fullName}!`} parent={CHILDREN_PATH} className="is-wide" />
-        {loading ? <LibrarySkeleton /> : null}
+      <HubFrame
+        child={child}
+        balance={rewards?.balance ?? null}
+        onProfile={openHeroPicker}
+        title={<HubTitle text="رفيق" art="ui-sparkles" />}
+      >
+        {loading ? <RailSkeleton /> : null}
         {!loading && loadError !== null ? (
-          <div className="card retry-card">
-            <p className="form-error" role="alert">
-              {loadError}
-            </p>
-            <button type="button" className="big-button" onClick={() => void loadHomeData()}>
-              إعادة المحاولة
-            </button>
-          </div>
+          <HubNotice art="ui-owl" text={loadError} action={{ label: "إعادة المحاولة", onClick: () => void loadHomeData() }} />
         ) : null}
-      </main>
+        {heroDialog}
+      </HubFrame>
     );
   }
 
@@ -383,15 +445,20 @@ function PlaySession({ child, token, onAuthExpired }: PlaySessionProps) {
     rewards,
     recommendations,
     completedByRoadmap,
-    activeRoadmapId,
     progressOf: (roadmap) =>
       mergedProgress(roadmap, completedByRoadmap.get(roadmap.id) ?? NO_COMPLETED_ITEMS, openedLocally.get(roadmap.id) ?? null),
     reload: loadHomeData,
     onRewardsLoaded: handleRewardsLoaded,
     onAuthExpired,
+    openHeroPicker,
     recordExerciseDone,
   };
-  return <Outlet context={context} />;
+  return (
+    <>
+      <Outlet context={context} />
+      {heroDialog}
+    </>
+  );
 }
 
 function dayKey(): string {

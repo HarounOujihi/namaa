@@ -1,83 +1,74 @@
 /* AssessmentResults — the parent/specialist view of the child's diagnostic.
-   A slim sticky way back, the child's identity medallion, one warm hero card
-   answering "how did the whole test go?" with a single big fraction, then a
-   wall of skill cards — each with a circular score ring and a starting-level
-   badge. Warm greens, ambers and soft blues only: a starting point, never a
-   failure. */
+   A white identity pill (avatar, name, caption), one vivid blue hero card
+   answering "how did the whole test go?" with a single big fraction and a 3D
+   trophy, then a wall of white skill cards — each with a score ring and a
+   starting level in stars. Greens, ambers and blues only: a starting point,
+   never a failure. */
 
 .assessment-results {
   /* therapeutic tones: growth green, effort amber, fresh-start blue — never red */
-  --res-green: #4f9d69;
-  --res-amber: #d99c3f;
-  --res-blue: #5e93c4;
-  --res-line: #f3dcc8;
-  --res-soft: #fdf1e3;
+  --res-green: var(--green);
+  --res-amber: #f5a524;
+  --res-blue: var(--blue);
 }
 
-/* ── child identity: a gold medallion, the name, a small caption ──────── */
+/* ── child identity: a white pill like the home top bar ──────────────── */
 
 .results-child {
-  width: min(640px, 100%);
+  width: min(760px, 100%);
   display: flex;
   align-items: center;
   gap: 14px;
-  padding: 12px 16px;
+  padding: 10px 14px;
+  padding-inline-start: 10px;
+  padding-inline-end: 18px;
   background: var(--card);
-  border: 3px solid var(--border);
-  border-radius: var(--radius-lg);
-  box-shadow: 0 6px 16px rgba(93, 64, 55, 0.08);
+  border-radius: 999px;
+  box-shadow: var(--shadow-pill);
 }
 
-/* a soft gold ring framing the avatar medallion */
-.results-child-medal {
-  flex-shrink: 0;
-  width: 64px;
-  height: 64px;
-  padding: 3px;
-  border-radius: 50%;
-  background: linear-gradient(135deg, #ffe3b8, #ffd280);
-  display: flex;
-}
-
-/* the global avatar is a 104px picker tile — shrink it to fit the row */
-.results-child-medal .avatar {
-  width: 100%;
-  height: 100%;
-  font-size: 2rem;
-  border: 0;
-  box-shadow: none;
+.results-child .results-child-avatar {
+  --avatar-size: 64px;
+  border-width: 3px;
 }
 
 .results-child-copy {
+  flex: 1;
   min-width: 0;
 }
 
 .results-child-name {
   margin: 0;
-  font-size: 1.3rem;
+  font-size: 1.35rem;
   font-weight: 800;
   color: var(--ink);
-  line-height: 1.4;
+  line-height: 1.35;
   overflow-wrap: break-word;
 }
 
 .results-child-caption {
-  margin: 2px 0 0;
+  margin: 0;
   font-size: 1rem;
-  font-weight: 600;
+  font-weight: 700;
   color: var(--ink-soft);
+}
+
+.results-child-art {
+  flex-shrink: 0;
+  width: 48px;
+  height: 48px;
 }
 
 /* ── body: hero + skill grid + footnote stay within a readable column ─── */
 
 .results-body {
-  width: min(640px, 100%);
+  width: min(760px, 100%);
   display: flex;
   flex-direction: column;
   gap: 18px;
 }
 
-/* ── hero: the whole test in one warm glance ──────────────────────────── */
+/* ── hero: the whole test in one vivid glance ─────────────────────────── */
 
 .results-hero {
   position: relative;
@@ -85,32 +76,21 @@
   flex-direction: column;
   align-items: center;
   text-align: center;
-  gap: 10px;
-  padding: clamp(18px, 5vw, 28px) clamp(16px, 4vw, 26px);
-  border: 3px solid #ffd9ae;
-  border-radius: var(--radius-lg);
+  gap: 6px;
+  padding: clamp(18px, 5vw, 26px) clamp(16px, 4vw, 28px);
+  border-radius: var(--radius-xl);
   background:
-    radial-gradient(90% 150% at 88% 0%, rgba(255, 255, 255, 0.65) 0%, rgba(255, 255, 255, 0) 58%),
-    linear-gradient(135deg, #ffeeda 0%, #ffe3c2 52%, #ffd8b0 100%);
-  box-shadow: 0 10px 24px rgba(245, 166, 35, 0.2);
-  overflow: clip;
+    radial-gradient(90% 140% at 85% 0%, rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0) 55%),
+    linear-gradient(160deg, #35c3f3 0%, #0b85c8 100%);
+  box-shadow: 0 16px 30px rgba(11, 133, 200, 0.36);
+  color: #ffffff;
 }
 
-/* decorative sparks only — never announced */
-.results-hero-spark {
-  position: absolute;
-  font-size: 1.3rem;
-  opacity: 0.7;
-}
-
-.results-hero-spark.is-top {
-  top: 10px;
-  inset-inline-start: 14px;
-}
-
-.results-hero-spark.is-bottom {
-  bottom: 10px;
-  inset-inline-end: 16px;
+.results-hero-art {
+  width: 96px;
+  height: 96px;
+  flex-shrink: 0;
+  filter: drop-shadow(0 10px 14px rgba(6, 60, 110, 0.35));
 }
 
 /* the single biggest number on the screen: correct من total */
@@ -124,39 +104,37 @@
 
 .results-hero-correct {
   font-size: clamp(2.8rem, 12vw, 3.6rem);
-  font-weight: 900;
-  color: var(--ink);
+  font-weight: 800;
 }
 
 .results-hero-of {
   font-size: 1.15rem;
   font-weight: 700;
-  color: var(--ink-soft);
+  opacity: 0.9;
 }
 
 .results-hero-total {
   font-size: clamp(1.7rem, 7vw, 2.2rem);
   font-weight: 800;
-  color: var(--ink-soft);
+  opacity: 0.9;
 }
 
 .results-hero-caption {
   margin: 0;
-  font-size: 1.05rem;
-  font-weight: 700;
-  color: var(--ink);
+  font-size: 1.15rem;
+  font-weight: 800;
 }
 
 .results-hero-note {
   margin: 4px 0 0;
   max-width: 42ch;
   font-size: 1rem;
-  font-weight: 600;
-  color: var(--ink-soft);
-  line-height: 1.8;
+  font-weight: 700;
+  line-height: 1.7;
+  opacity: 0.92;
 }
 
-/* ── skill cards: score ring + name + starting-level badge ────────────── */
+/* ── skill cards: score ring + name + starting level ──────────────────── */
 
 .results-grid {
   list-style: none;
@@ -170,28 +148,27 @@
 /* tone vars drive the ring arc and the level badge per score band */
 .results-skill.tone-green {
   --tone: var(--res-green);
-  --tone-soft: #e9f4ed;
+  --tone-soft: var(--green-soft);
 }
 
 .results-skill.tone-amber {
   --tone: var(--res-amber);
-  --tone-soft: #faf1de;
+  --tone-soft: var(--amber-soft);
 }
 
 .results-skill.tone-blue {
   --tone: var(--res-blue);
-  --tone-soft: #e9f1f8;
+  --tone-soft: var(--blue-soft);
 }
 
 .results-skill {
   display: flex;
   align-items: center;
   gap: 14px;
-  padding: 16px 14px;
+  padding: 16px;
   background: var(--card);
-  border: 3px solid var(--border);
-  border-radius: var(--radius-md);
-  box-shadow: 0 4px 12px rgba(93, 64, 55, 0.06);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-pill);
 }
 
 .results-skill-copy {
@@ -199,7 +176,7 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
 }
 
 .results-skill-name {
@@ -215,8 +192,8 @@
 .score-ring {
   position: relative;
   flex-shrink: 0;
-  width: 76px;
-  height: 76px;
+  width: 78px;
+  height: 78px;
   color: var(--tone);
 }
 
@@ -232,7 +209,7 @@
   fill: none;
   stroke: currentColor;
   stroke-width: 8;
-  opacity: 0.18;
+  opacity: 0.16;
 }
 
 .score-ring-fill {
@@ -250,8 +227,8 @@
   align-items: center;
   justify-content: center;
   gap: 1px;
-  font-size: 1.25rem;
-  font-weight: 900;
+  font-size: 1.3rem;
+  font-weight: 800;
   color: var(--ink);
   white-space: nowrap;
 }
@@ -262,36 +239,41 @@
   color: var(--ink-soft);
 }
 
-/* starting-level badge: a soft pill with three segments filled to the level */
+/* starting level: a soft pill, three 3D stars lit up to the level */
 .level-badge {
   margin: 0;
   width: fit-content;
+  max-width: 100%;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  padding: 5px 12px;
-  border-radius: 999px;
+  gap: 4px 8px;
+  padding: 4px 6px 4px 12px;
+  padding-inline-start: 12px;
+  padding-inline-end: 6px;
+  /* stays soft if a narrow card wraps the stars under the text */
+  border-radius: 16px;
   background: var(--tone-soft);
-  font-size: 1rem;
+  font-size: 0.95rem;
   font-weight: 700;
   color: var(--ink-soft);
 }
 
-.level-dots {
+.level-stars {
   display: inline-flex;
-  gap: 4px;
+  gap: 1px;
 }
 
-.level-dot {
-  width: 16px;
-  height: 8px;
-  border-radius: 4px;
-  background: rgba(93, 64, 55, 0.14);
+.level-star {
+  width: 22px;
+  height: 22px;
+  opacity: 0.28;
+  filter: grayscale(1);
 }
 
-.level-dot.is-on {
-  background: var(--tone);
+.level-star.is-on {
+  opacity: 1;
+  filter: none;
 }
 
 /* ── positive framing footnote ────────────────────────────────────────── */
@@ -299,12 +281,11 @@
 .results-footnote {
   margin: 0;
   padding: 12px 18px;
-  border: 2px solid var(--res-line);
   border-radius: var(--radius-md);
-  background: var(--res-soft);
+  background: rgba(255, 255, 255, 0.7);
   color: var(--ink-soft);
   font-size: 1rem;
-  font-weight: 600;
+  font-weight: 700;
   line-height: 1.8;
   text-align: center;
 }
@@ -319,9 +300,9 @@
   text-align: center;
 }
 
-.results-empty-emoji {
-  font-size: 2.2rem;
-  line-height: 1;
+.results-empty-art {
+  width: 72px;
+  height: 72px;
 }
 
 .results-empty-hint {
@@ -332,7 +313,7 @@
   line-height: 1.7;
 }
 
-/* ── desktop: two skill columns and a side-by-side hero ───────────────── */
+/* ── tablets and up: two skill columns and a side-by-side hero ───────── */
 
 @media (min-width: 640px) {
   .results-grid {
@@ -349,11 +330,45 @@
     flex-direction: row;
     justify-content: center;
     text-align: start;
-    gap: clamp(18px, 4vw, 32px);
+    gap: clamp(16px, 3vw, 28px);
+  }
+
+  .results-hero-art {
+    width: 110px;
+    height: 110px;
+    margin-top: -46px;
+    margin-bottom: -10px;
   }
 
   .results-hero-copy {
     flex: 1;
+  }
+}
+
+/* Phones held sideways: slimmer identity pill and hero. */
+@media (max-height: 500px) and (orientation: landscape) {
+  .results-child {
+    padding-top: 6px;
+    padding-bottom: 6px;
+  }
+
+  .results-child .results-child-avatar {
+    --avatar-size: 48px;
+  }
+
+  .results-hero {
+    padding: 14px 22px;
+  }
+
+  .results-hero-art {
+    width: 84px;
+    height: 84px;
+    margin-top: 0;
+    margin-bottom: 0;
+  }
+
+  .results-hero-correct {
+    font-size: 2.8rem;
   }
 }
 
@@ -405,20 +420,17 @@
 /* Browsers without min()/max()/clamp() (Chrome < 79, iOS < 11.3) drop those
    declarations; these exact-enough fixed equivalents take over there. */
 @supports not (width: min(1px, 2px)) {
-  .results-child {
-    width: 100%;
-    max-width: 640px;
-  }
+  .results-child,
   .results-body {
     width: 100%;
-    max-width: 640px;
+    max-width: 760px;
   }
   .results-hero {
     padding: 5vw 4vw;
   }
   @media (min-width: 640px) {
     .results-hero {
-      gap: 4vw;
+      gap: 3vw;
     }
   }
 }

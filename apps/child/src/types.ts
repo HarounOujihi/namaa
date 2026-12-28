@@ -1,3 +1,4 @@
+import type { ChildGender } from "@dyslexia/characters";
 import type { ExerciseAnswer } from "@dyslexia/exercise-engine";
 
 export type Role = "PARENT" | "SPECIALIST" | "SUPER_ADMIN";
@@ -21,6 +22,15 @@ export interface Child {
   gradeLevel: string | null;
   avatarAssetId: string | null;
   avatarUrl: string | null;
+  /** Play profile picked in the character picker; null until the first pick. */
+  gender: ChildGender | null;
+  character: string | null;
+}
+
+/** The saved pick, as the API echoes it. */
+export interface ChildHeroInput {
+  gender: ChildGender;
+  character: string;
 }
 
 export interface CreateChildInput {

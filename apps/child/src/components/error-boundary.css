@@ -1,0 +1,81 @@
+/* ErrorBoundary — the calm crash screen: a white card on its own sky, the
+   3D owl popping out of the top, a green reload and a neutral home link.
+   styles.css loads after this file, so overrides of its shared classes
+   (.screen, .card) carry both class names. */
+
+.screen.crash-screen {
+  justify-content: center;
+  padding-block: 80px 40px;
+}
+
+.card.crash-card {
+  width: min(500px, 100%);
+  padding: 0 24px 28px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  text-align: center;
+  border-radius: var(--radius-xl);
+}
+
+.crash-owl {
+  width: 140px;
+  height: 140px;
+  margin-top: -70px;
+  filter: drop-shadow(0 12px 14px rgba(41, 64, 135, 0.24));
+}
+
+.crash-title {
+  margin: 0;
+  font-size: 1.8rem;
+  font-weight: 800;
+  line-height: 1.35;
+}
+
+.crash-text {
+  max-width: 34ch;
+  margin: 0;
+  font-size: 1.1rem;
+  line-height: 1.7;
+  color: var(--ink-soft);
+}
+
+.crash-actions {
+  width: 100%;
+  margin-top: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+
+.crash-actions .big-button {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+
+@media (max-height: 500px) and (orientation: landscape) {
+  .screen.crash-screen {
+    padding-block: 64px 16px;
+  }
+
+  .card.crash-card {
+    gap: 8px;
+    padding-bottom: 20px;
+  }
+
+  .crash-owl {
+    width: 104px;
+    height: 104px;
+    margin-top: -52px;
+  }
+
+  .crash-title {
+    font-size: 1.5rem;
+  }
+
+  .crash-actions .big-button {
+    min-height: 50px;
+  }
+}

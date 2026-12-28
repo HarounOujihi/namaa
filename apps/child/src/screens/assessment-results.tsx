@@ -1,16 +1,20 @@
 import { useCallback, useEffect, useState } from "react";
-import { Navigate, useParams } from "react-router-dom";
+import { Navigate, useLocation, useParams } from "react-router-dom";
 import { ApiError, getPlayAssessment, listChildren } from "../api";
 import { useSignedIn } from "../auth-context";
 import type { Child, PlayAssessmentSkillResult } from "../types";
+import { Art } from "../components/Art";
 import { Avatar } from "../components/Avatar";
 import { PageHeader } from "../components/PageHeader";
+import { backToOf } from "../navigation";
 import { CHILDREN_PATH } from "../play-views";
 import "./assessment-results.css";
 
 interface AssessmentResultsProps {
   child: Child;
   token: string;
+  /** The header's back target: the screen the results were opened from. */
+  parent: string;
   onAuthExpired: () => void;
 }
 
@@ -19,7 +23,7 @@ interface AssessmentResultsProps {
 const RING_RADIUS = 30;
 const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
 
-/** Therapeutic tone by score: comfortable → green, growing → amber, fresh start → soft blue. Never red. */
+/** Therapeutic tone by score: comfortable → green, growing → amber, fresh start → blue. Never red. */
 function toneClassFor(correct: number, total: number): string {
   const percent = total > 0 ? (correct / total) * 100 : 0;
   if (percent >= 75) {
@@ -61,6 +65,8 @@ function ScoreRing({ correct, total }: { correct: number; total: number }) {
 export function AssessmentResultsRoute() {
   const { auth, expire } = useSignedIn();
   const { childId = "" } = useParams();
+  const location = useLocation();
+  const parent = backToOf(location) ?? CHILDREN_PATH;
   const [child, setChild] = useState<Child | null | "missing">(null);
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -86,11 +92,11 @@ export function AssessmentResultsRoute() {
     return <Navigate to={CHILDREN_PATH} replace />;
   }
   if (child !== null) {
-    return <AssessmentResults child={child} token={auth.accessToken} onAuthExpired={expire} />;
+    return <AssessmentResults child={child} token={auth.accessToken} parent={parent} onAuthExpired={expire} />;
   }
   return (
     <main className="screen assessment-results">
-      <PageHeader title="نتائج التشخيص" parent={CHILDREN_PATH} />
+      <PageHeader title="نتائج التشخيص" parent={parent} />
       {loadError === null ? <p className="status-text">جارٍ التحميل…</p> : null}
       {loadError !== null ? (
         <div className="card retry-card">
@@ -107,7 +113,7 @@ export function AssessmentResultsRoute() {
 }
 
 /** Parent/specialist view of the child's latest diagnostic results per skill. */
-function AssessmentResults({ child, token, onAuthExpired }: AssessmentResultsProps) {
+function AssessmentResults({ child, token, parent, onAuthExpired }: AssessmentResultsProps) {
   const [results, setResults] = useState<PlayAssessmentSkillResult[] | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -139,16 +145,15 @@ function AssessmentResults({ child, token, onAuthExpired }: AssessmentResultsPro
 
   return (
     <main className="screen assessment-results">
-      <PageHeader title="نتائج التشخيص" parent={CHILDREN_PATH} />
+      <PageHeader title="نتائج التشخيص" parent={parent} />
 
       <section className="results-child">
-        <div className="results-child-medal">
-          <Avatar child={child} />
-        </div>
+        <Avatar child={child} className="results-child-avatar" />
         <div className="results-child-copy">
           <p className="results-child-name">{child.fullName}</p>
           <p className="results-child-caption">نتائج الاختبار التشخيصي</p>
         </div>
+        <Art name="ui-chart" className="results-child-art" />
       </section>
 
       {loading ? <p className="status-text">جارٍ التحميل…</p> : null}
@@ -165,9 +170,7 @@ function AssessmentResults({ child, token, onAuthExpired }: AssessmentResultsPro
 
       {!loading && loadError === null && (results === null || results.length === 0) ? (
         <div className="card results-empty">
-          <span className="results-empty-emoji" aria-hidden="true">
-            🌱
-          </span>
+          <Art name="ui-seedling" className="results-empty-art" />
           <p className="status-text">لم يُجرِ الطفل الاختبار بعد</p>
           <p className="results-empty-hint">عند إجراء الاختبار التشخيصي ستظهر النتائج هنا</p>
         </div>
@@ -176,12 +179,7 @@ function AssessmentResults({ child, token, onAuthExpired }: AssessmentResultsPro
       {!loading && loadError === null && results !== null && results.length > 0 ? (
         <div className="results-body">
           <section className="results-hero" aria-label="ملخص نتيجة الاختبار">
-            <span className="results-hero-spark is-top" aria-hidden="true">
-              ✦
-            </span>
-            <span className="results-hero-spark is-bottom" aria-hidden="true">
-              ✨
-            </span>
+            <Art name="ui-trophy" className="results-hero-art" />
             <p className="results-hero-fraction">
               <span className="results-hero-correct">{totalCorrect}</span>
               <span className="results-hero-of">من</span>
@@ -209,9 +207,13 @@ function AssessmentResults({ child, token, onAuthExpired }: AssessmentResultsPro
                     <span className="level-badge-text">
                       المستوى الابتدائي: {result.startingLevel}
                     </span>
-                    <span className="level-dots" aria-hidden="true">
+                    <span className="level-stars" aria-hidden="true">
                       {[1, 2, 3].map((step) => (
-                        <span key={step} className={step <= result.startingLevel ? "level-dot is-on" : "level-dot"} />
+                        <Art
+                          key={step}
+                          name="ui-star"
+                          className={step <= result.startingLevel ? "level-star is-on" : "level-star"}
+                        />
                       ))}
                     </span>
                   </p>

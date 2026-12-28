@@ -3,7 +3,7 @@
  * configuration shape guard so broken content degrades to a friendly card.
  */
 
-/** Resolve an asset id against the host-provided URL map; missing → text/TTS fallback. */
+/** Resolve an asset id against the host-provided URL map; missing → undefined (no picture / no sound button — there is no TTS). */
 export function assetUrl(
   urls: Record<string, string> | undefined,
   assetId: string | undefined,

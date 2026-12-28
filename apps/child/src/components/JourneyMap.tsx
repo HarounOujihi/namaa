@@ -2,25 +2,26 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { MouseEvent as ReactMouseEvent } from "react";
 import type { PlayStage } from "../types";
 import { playSoundEvent } from "../sound-player";
+import { Art } from "./Art";
 import { Mascot } from "./Mascot";
 import "./journey-map.css";
 
-/** Vertical rhythm of the map: every stage occupies one fixed-height row. */
-const TOP_PAD = 64;
+/** Phones held sideways: the map turns into a sideways road that scrolls horizontally. */
+const LANDSCAPE_QUERY = "(max-height: 500px) and (orientation: landscape)";
+
+/** Vertical map: every stage occupies one fixed-height row, zigzagging across lanes. */
+const TOP_PAD = 70;
 const BOTTOM_PAD = 56;
 const ROW_HEIGHT = 190;
+/** Space above the node inside its row (the owl perches there). */
 const NODE_TOP = 10;
-const NODE_SIZE = 84;
-const NODE_CENTER_Y = NODE_TOP + NODE_SIZE / 2;
 /** Zigzag lanes as a share of the map width, counted from the inline-start edge. */
-const LANES = [22, 50, 78, 50];
-const DECO_EMOJI = ["🌴", "🌿"];
-const DECO_NUDGE = [
-  { dx: 4, dy: 16 },
-  { dx: -7, dy: 106 },
-  { dx: 9, dy: 12 },
-  { dx: -4, dy: 110 },
-];
+const LANES = [26, 50, 74, 50];
+
+/** Sideways map: every stage occupies one fixed-width column, alternating two heights. */
+const COL_WIDTH = 168;
+const SIDE_PAD = 36;
+
 const LOCKED_HINT = "أكمل المرحلة السابقة أولًا 🌱";
 
 type NodeStatus = "completed" | "current" | "open" | "locked" | "soon";
@@ -28,8 +29,11 @@ type NodeStatus = "completed" | "current" | "open" | "locked" | "soon";
 interface JourneyRow {
   stage: PlayStage;
   status: NodeStatus;
-  lane: number;
-  top: number;
+}
+
+interface Point {
+  x: number;
+  y: number;
 }
 
 interface JourneyMapProps {
@@ -55,38 +59,61 @@ function prefersReducedMotion(): boolean {
   );
 }
 
-/** A gentle sideways wash line repeated across the map width. */
-function wavePath(width: number, y: number): string {
-  const step = 56;
-  let d = `M ${-step} ${y} q ${step / 2} -11 ${step} 0`;
-  for (let x = 0; x <= width + step; x += step) {
-    d += ` t ${step} 0`;
-  }
-  return d;
+function useMediaQuery(query: string): boolean {
+  const [matches, setMatches] = useState(
+    () => typeof window.matchMedia === "function" && window.matchMedia(query).matches,
+  );
+  useEffect(() => {
+    if (typeof window.matchMedia !== "function") {
+      return;
+    }
+    const list = window.matchMedia(query);
+    const update = (): void => setMatches(list.matches);
+    update();
+    // addListener: MediaQueryList.addEventListener needs Safari 14.
+    list.addListener(update);
+    return () => list.removeListener(update);
+  }, [query]);
+  return matches;
 }
 
-/** A smooth S-road through the node centers (cubic curves, vertical handles). */
-function roadPath(centers: Array<{ x: number; y: number }>): string {
+/** A smooth S-road through the node centers (cubic curves, handles along the travel axis). */
+function roadPath(centers: Point[], horizontal: boolean): string {
   return centers.reduce((d, point, i) => {
     if (i === 0) {
       return `M ${point.x} ${point.y}`;
     }
     const prev = centers[i - 1];
+    if (horizontal) {
+      const midX = (prev.x + point.x) / 2;
+      return `${d} C ${midX} ${prev.y}, ${midX} ${point.y}, ${point.x} ${point.y}`;
+    }
     const midY = (prev.y + point.y) / 2;
     return `${d} C ${prev.x} ${midY}, ${point.x} ${midY}, ${point.x} ${point.y}`;
   }, "");
 }
 
+/** A puffy cloud about 84×40 units, centered on the origin (flat bottom at y=14). */
+const CLOUD_PATH = "M -42 14 a 16 16 0 0 1 6 -30 a 22 22 0 0 1 40 -10 a 18 18 0 0 1 32 10 a 14 14 0 0 1 6 30 z";
+
+/** A four-point twinkle. */
+function sparklePath({ x, y }: Point, r: number): string {
+  return `M ${x} ${y - r} Q ${x} ${y} ${x + r} ${y} Q ${x} ${y} ${x} ${y + r} Q ${x} ${y} ${x - r} ${y} Q ${x} ${y} ${x} ${y - r} Z`;
+}
+
 /**
- * The roadmap drawn as an island journey: a winding sandy road, one round stage
- * node per stop, and the owl mascot perched on the current stop.
+ * The roadmap drawn as a sky adventure: a winding cloud road, one glossy stage
+ * stop per station, and the owl mascot perched on the current stop. Vertical on
+ * phones in portrait and on desktop; sideways (scrolling) on phones held sideways.
  */
 export function JourneyMap({ stages, completedItemIds, onOpenStage, equippedItem = null }: JourneyMapProps) {
   const mapRef = useRef<HTMLElement | null>(null);
-  const [width, setWidth] = useState(0);
+  const scrollerRef = useRef<HTMLDivElement | null>(null);
+  const [size, setSize] = useState({ width: 0, height: 0 });
   const [rtl, setRtl] = useState(true);
   const [nudgedId, setNudgedId] = useState<string | null>(null);
   const hintTimer = useRef<number | undefined>(undefined);
+  const horizontal = useMediaQuery(LANDSCAPE_QUERY);
 
   useLayoutEffect(() => {
     const el = mapRef.current;
@@ -94,7 +121,9 @@ export function JourneyMap({ stages, completedItemIds, onOpenStage, equippedItem
       return;
     }
     const measure = (): void => {
-      setWidth(el.clientWidth);
+      const width = el.clientWidth;
+      const height = el.clientHeight;
+      setSize((prev) => (prev.width === width && prev.height === height ? prev : { width, height }));
       setRtl(getComputedStyle(el).direction === "rtl");
     };
     measure();
@@ -110,6 +139,26 @@ export function JourneyMap({ stages, completedItemIds, onOpenStage, equippedItem
 
   useEffect(() => () => window.clearTimeout(hintTimer.current), []);
 
+  // Bring the owl's stop into view once the map is laid out (and again when the phone turns).
+  const measured = size.width > 0;
+  useEffect(() => {
+    if (!measured) {
+      return;
+    }
+    const node = scrollerRef.current?.querySelector(".journey-node.is-current");
+    if (node === null || node === undefined) {
+      return;
+    }
+    const rect = node.getBoundingClientRect();
+    const scroller = scrollerRef.current?.getBoundingClientRect();
+    const offScreen = horizontal
+      ? scroller !== undefined && (rect.left < scroller.left || rect.right > scroller.right)
+      : rect.bottom > window.innerHeight || rect.top < 0;
+    if (offScreen) {
+      node.scrollIntoView({ block: horizontal ? "nearest" : "center", inline: "center" });
+    }
+  }, [measured, horizontal]);
+
   // Merge server truth with this session's per-item checkmarks: a stage counts
   // as done when the server says so OR the child just finished every playable
   // item in it. Unlocking also chains: finishing stage N opens N+1 instantly.
@@ -123,7 +172,7 @@ export function JourneyMap({ stages, completedItemIds, onOpenStage, equippedItem
   });
 
   let previousDone = true;
-  let currentFound = false;
+  let currentIndex = -1;
   const rows: JourneyRow[] = meta.map(({ stage, soon, complete }, index) => {
     const unlocked = !soon && (stage.unlocked || previousDone);
     let status: NodeStatus;
@@ -131,27 +180,23 @@ export function JourneyMap({ stages, completedItemIds, onOpenStage, equippedItem
       status = "soon";
     } else if (complete) {
       status = "completed";
-    } else if (unlocked && !currentFound) {
+    } else if (unlocked && currentIndex === -1) {
       status = "current";
-      currentFound = true;
+      currentIndex = index;
     } else {
       status = unlocked ? "open" : "locked";
     }
     if (!soon) {
       previousDone = previousDone && complete;
     }
-    return {
-      stage,
-      status,
-      lane: LANES[index % LANES.length],
-      top: TOP_PAD + index * ROW_HEIGHT,
-    };
+    return { stage, status };
   });
   // Every stop is done: the owl rests on the last one, at the finish line.
-  if (!currentFound) {
+  if (currentIndex === -1) {
     for (let i = rows.length - 1; i >= 0; i -= 1) {
       if (rows[i].status !== "soon") {
         rows[i] = { ...rows[i], status: "current" };
+        currentIndex = i;
         break;
       }
     }
@@ -161,10 +206,11 @@ export function JourneyMap({ stages, completedItemIds, onOpenStage, equippedItem
     setNudgedId(stageId);
     window.clearTimeout(hintTimer.current);
     hintTimer.current = window.setTimeout(() => setNudgedId(null), 2800);
-    if (prefersReducedMotion()) {
+    const node = event.currentTarget;
+    if (prefersReducedMotion() || typeof node.animate !== "function") {
       return;
     }
-    event.currentTarget.animate(
+    node.animate(
       [
         { transform: "translateX(0)" },
         { transform: "translateX(-7px)" },
@@ -177,162 +223,180 @@ export function JourneyMap({ stages, completedItemIds, onOpenStage, equippedItem
     );
   };
 
-  const mapHeight = TOP_PAD + rows.length * ROW_HEIGHT + BOTTOM_PAD;
-  const laneX = (lane: number): number =>
-    rtl ? width - (width * lane) / 100 : (width * lane) / 100;
-  const centers = rows.map((row) => ({ x: laneX(row.lane), y: row.top + NODE_CENTER_Y }));
-  const road = centers.length > 1 ? roadPath(centers) : "";
+  // ── Geometry: node centers in physical pixels of the track ───────────────
+  const { width, height } = size;
+  const nodeSize = horizontal ? 72 : 84;
+  const rowWidth = horizontal ? COL_WIDTH - 12 : Math.min(220, width * 0.5);
+  const trackWidth = horizontal ? Math.max(width, SIDE_PAD * 2 + rows.length * COL_WIDTH) : width;
+  const trackHeight = horizontal ? height : TOP_PAD + rows.length * ROW_HEIGHT + BOTTOM_PAD;
+  const fromStart = (offset: number): number => (rtl ? trackWidth - offset : offset);
 
-  const pebbles: Array<{ x: number; y: number; r: number }> = [];
+  // High lane: room for the perched owl above; low lane: room for a two-line name pill below.
+  const highY = Math.max(96, height * 0.4);
+  const lowY = Math.max(highY, Math.min(height - 98, height * 0.66));
+  const colStart = (trackWidth - rows.length * COL_WIDTH) / 2;
+
+  const centers: Point[] = rows.map((_, index) =>
+    horizontal
+      ? { x: fromStart(colStart + index * COL_WIDTH + COL_WIDTH / 2), y: index % 2 === 0 ? highY : lowY }
+      : {
+          x: fromStart((width * LANES[index % LANES.length]) / 100),
+          y: TOP_PAD + index * ROW_HEIGHT + NODE_TOP + nodeSize / 2,
+        },
+  );
+  const road = centers.length > 1 ? roadPath(centers, horizontal) : "";
+  const traveled = currentIndex > 0 ? roadPath(centers.slice(0, currentIndex + 1), horizontal) : "";
+
+  // Twinkles beside the road, halfway between stops, alternating sides.
+  const sparkles: Array<{ at: Point; r: number; gold: boolean }> = [];
   for (let i = 0; i + 1 < centers.length; i += 1) {
     const a = centers[i];
     const b = centers[i + 1];
     const dx = b.x - a.x;
     const dy = b.y - a.y;
     const len = Math.hypot(dx, dy) || 1;
-    const px = -dy / len;
-    const py = dx / len;
     const side = i % 2 === 0 ? 1 : -1;
-    pebbles.push(
-      { x: a.x + dx * 0.32 + px * side * 15, y: a.y + dy * 0.32 + py * side * 15, r: 4.5 },
-      { x: a.x + dx * 0.66 - px * side * 13, y: a.y + dy * 0.66 - py * side * 13, r: 3.2 },
+    const px = (-dy / len) * side;
+    const py = (dx / len) * side;
+    sparkles.push(
+      { at: { x: a.x + dx * 0.42 + px * 38, y: a.y + dy * 0.42 + py * 38 }, r: 9, gold: i % 3 !== 1 },
+      { at: { x: a.x + dx * 0.62 + px * 54, y: a.y + dy * 0.62 + py * 54 }, r: 5, gold: i % 3 === 1 },
     );
   }
 
-  const decorations = rows.map((row, i) => {
-    const nudgeAt = DECO_NUDGE[i % DECO_NUDGE.length];
-    return {
-      emoji: i === rows.length - 1 ? "🐚" : DECO_EMOJI[i % DECO_EMOJI.length],
-      x: laneX(100 - row.lane + nudgeAt.dx),
-      y: row.top + nudgeAt.dy,
-    };
-  });
+  // Clouds drift on the open side of each stop (away from the road).
+  const clouds: Array<{ at: Point; scale: number }> = horizontal
+    ? centers.slice(0, -1).map((center, i) => ({
+        at: { x: (center.x + centers[i + 1].x) / 2, y: 30 + (i % 2) * 8 },
+        scale: i % 2 === 0 ? 0.62 : 0.5,
+      }))
+    : rows.map((_, i) => {
+        const lane = LANES[i % LANES.length];
+        const share = lane < 50 ? 82 : lane > 50 ? 18 : i % 4 === 1 ? 12 : 88;
+        const scale = (width >= 600 ? 1.15 : 0.82) * (i % 2 === 0 ? 1 : 0.82);
+        return { at: { x: fromStart((width * share) / 100), y: centers[i].y + (i % 2 === 0 ? -14 : 30) }, scale };
+      });
 
-  const hintRow = nudgedId === null ? null : (rows.find((row) => row.stage.id === nudgedId) ?? null);
+  const hintIndex = nudgedId === null ? -1 : rows.findIndex((row) => row.stage.id === nudgedId);
+
+  const owlStyle =
+    equippedItem !== null && equippedItem.code.startsWith("OWL_HALO")
+      ? { boxShadow: `0 0 0 5px ${equippedItem.color}55, 0 0 22px ${equippedItem.color}88` }
+      : undefined;
+  const scarfColor =
+    equippedItem !== null && equippedItem.code.startsWith("OWL_SCARF") ? equippedItem.color : null;
 
   return (
-    <section className="journey" ref={mapRef} style={{ height: mapHeight }} aria-label="خريطة رحلة التعلم">
-      {width > 0 ? (
-        <svg
-          className="journey-art"
-          viewBox={`0 0 ${width} ${mapHeight}`}
-          width={width}
-          height={mapHeight}
-          aria-hidden="true"
-          focusable="false"
-        >
-          {[16, 30, 44].map((y, i) => (
-            <path
-              key={`wave-top-${i}`}
-              className="journey-wave"
-              style={{ opacity: 0.3 + i * 0.25 }}
-              d={wavePath(width, y)}
-            />
-          ))}
-          {[mapHeight - 44, mapHeight - 30, mapHeight - 16].map((y, i) => (
-            <path
-              key={`wave-bottom-${i}`}
-              className="journey-wave"
-              style={{ opacity: 0.3 + i * 0.25 }}
-              d={wavePath(width, y)}
-            />
-          ))}
-          {road !== "" ? (
-            <>
-              <path className="journey-road-edge" d={road} />
-              <path className="journey-road" d={road} />
-              <path className="journey-road-dashes" d={road} />
-            </>
-          ) : null}
-          {pebbles.map((pebble, i) => (
-            <circle
-              key={`pebble-${i}`}
-              className="journey-pebble"
-              style={{ opacity: i % 2 === 0 ? 0.7 : 0.5 }}
-              cx={pebble.x}
-              cy={pebble.y}
-              r={pebble.r}
-            />
-          ))}
-          {decorations.map((deco, i) => (
-            <text
-              key={`deco-${i}`}
-              className="journey-deco"
-              x={deco.x}
-              y={deco.y}
-              textAnchor="middle"
-              dominantBaseline="central"
+    <section
+      className={horizontal ? "journey is-horizontal" : "journey"}
+      ref={mapRef}
+      style={horizontal ? undefined : { height: trackHeight }}
+      aria-label="خريطة رحلة التعلم"
+    >
+      <div className="journey-scroller" ref={scrollerRef}>
+        {measured ? (
+          <div className="journey-track" style={{ width: trackWidth, height: trackHeight }}>
+            <svg
+              className="journey-art"
+              viewBox={`0 0 ${trackWidth} ${trackHeight}`}
+              width={trackWidth}
+              height={trackHeight}
+              aria-hidden="true"
+              focusable="false"
             >
-              {deco.emoji}
-            </text>
-          ))}
-        </svg>
-      ) : null}
-
-      <ol className="journey-rows">
-        {rows.map((row, index) => {
-          const number = String(index + 1);
-          return (
-            <li
-              key={row.stage.id}
-              className={row.status === "soon" ? "journey-row is-soon" : "journey-row"}
-              style={{ insetInlineStart: `calc(${row.lane}% - min(23vw, 85px))`, top: row.top }}
-            >
-              {row.status === "soon" ? (
-                <div className="journey-node is-soon" aria-hidden="true">
-                  <span className="journey-glyph">🌱</span>
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  className={`journey-node is-${row.status}`}
-                  aria-label={`المرحلة ${number}: ${row.stage.name} — ${STATUS_ARIA[row.status]}`}
-                  aria-disabled={row.status === "locked" ? true : undefined}
-                  onClick={(event) => {
-                    if (row.status === "locked") {
-                      playSoundEvent("nav.locked");
-                      nudge(row.stage.id, event);
-                      return;
-                    }
-                    onOpenStage(row.stage);
-                  }}
+              {clouds.map((cloud, i) => (
+                <g
+                  key={`cloud-${i}`}
+                  className="journey-cloud"
+                  transform={`translate(${cloud.at.x} ${cloud.at.y}) scale(${cloud.scale})`}
                 >
-                  <span className="journey-glyph" aria-hidden="true">
-                    {row.status === "completed"
-                      ? "✓"
-                      : row.status === "locked"
-                        ? "🔒"
-                        : number}
-                  </span>
-                </button>
-              )}
-              {row.status === "current" ? (
-                <span
-                  className="journey-owl"
-                  aria-hidden="true"
-                  style={
-                    equippedItem !== null && equippedItem.code.startsWith("OWL_HALO")
-                      ? { boxShadow: `0 0 0 5px ${equippedItem.color}55, 0 0 22px ${equippedItem.color}88` }
-                      : undefined
-                  }
-                >
-                  <Mascot
-                    scarfColor={
-                      equippedItem !== null && equippedItem.code.startsWith("OWL_SCARF") ? equippedItem.color : null
-                    }
-                  />
-                </span>
+                  <path className="journey-cloud-shade" d={CLOUD_PATH} transform="translate(0 6)" />
+                  <path className="journey-cloud-body" d={CLOUD_PATH} />
+                </g>
+              ))}
+              {road !== "" ? (
+                <>
+                  <path className="journey-road-shade" d={road} transform="translate(0 6)" />
+                  <path className="journey-road-edge" d={road} />
+                  <path className="journey-road" d={road} />
+                  <path className="journey-road-dashes" d={road} />
+                </>
               ) : null}
-              <span className="journey-label" aria-hidden={row.status !== "soon"}>
-                {row.status === "soon" ? "قيد التحضير" : row.stage.name}
-              </span>
-            </li>
-          );
-        })}
-      </ol>
+              {traveled !== "" ? <path className="journey-road-dashes is-traveled" d={traveled} /> : null}
+              {sparkles.map((sparkle, i) => (
+                <path
+                  key={`sparkle-${i}`}
+                  className={sparkle.gold ? "journey-sparkle is-gold" : "journey-sparkle"}
+                  d={sparklePath(sparkle.at, sparkle.r)}
+                />
+              ))}
+            </svg>
 
-      {hintRow !== null ? (
-        <p className="journey-hint" role="status" style={{ top: hintRow.top + 138 }}>
+            <ol className="journey-rows">
+              {rows.map((row, index) => {
+                const number = String(index + 1);
+                const center = centers[index];
+                return (
+                  <li
+                    key={row.stage.id}
+                    className={`journey-row is-${row.status}`}
+                    style={{
+                      left: center.x - rowWidth / 2,
+                      top: center.y - nodeSize / 2 - NODE_TOP,
+                      width: rowWidth,
+                    }}
+                  >
+                    {row.status === "soon" ? (
+                      <div className="journey-node is-soon" aria-hidden="true">
+                        <Art name="ui-seedling" className="journey-node-art" />
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        className={`journey-node is-${row.status}`}
+                        aria-label={`المرحلة ${number}: ${row.stage.name} — ${STATUS_ARIA[row.status]}`}
+                        aria-disabled={row.status === "locked" ? true : undefined}
+                        onClick={(event) => {
+                          if (row.status === "locked") {
+                            playSoundEvent("nav.locked");
+                            nudge(row.stage.id, event);
+                            return;
+                          }
+                          onOpenStage(row.stage);
+                        }}
+                      >
+                        {row.status === "locked" ? (
+                          <Art name="ui-lock" className="journey-node-art" />
+                        ) : (
+                          <span className="journey-glyph" aria-hidden="true">
+                            {row.status === "completed" ? "✓" : number}
+                          </span>
+                        )}
+                        {row.status === "completed" ? <Art name="ui-star" className="journey-node-star" /> : null}
+                      </button>
+                    )}
+                    {row.status === "current" ? (
+                      <span className="journey-owl" aria-hidden="true" style={owlStyle}>
+                        <Mascot scarfColor={scarfColor} />
+                      </span>
+                    ) : null}
+                    <span className="journey-label" aria-hidden={row.status !== "soon"}>
+                      {row.status === "soon" ? "قيد التحضير" : row.stage.name}
+                    </span>
+                  </li>
+                );
+              })}
+            </ol>
+          </div>
+        ) : null}
+      </div>
+
+      {hintIndex !== -1 ? (
+        <p
+          className="journey-hint"
+          role="status"
+          style={horizontal ? undefined : { top: centers[hintIndex].y + 88 }}
+        >
           {LOCKED_HINT}
         </p>
       ) : null}

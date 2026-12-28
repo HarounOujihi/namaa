@@ -48,7 +48,7 @@ export function ExercisePlayer({
   const [answered, setAnswered] = useState(false);
   const locked = disabled || answered;
 
-  // One attempt per mount: stop lingering exercise audio/speech on unmount.
+  // One attempt per mount: stop lingering exercise audio on unmount.
   useEffect(() => stopSound, []);
 
   const handleSubmit = (answer: ExerciseAnswer): void => {

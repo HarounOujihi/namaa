@@ -1,0 +1,173 @@
+/* The sticker album: a page per roadmap, die-cut stickers for finished stations, silhouettes for the rest. */
+
+.album {
+  width: min(1100px, 100%);
+  margin: 0 auto;
+  padding: 6px clamp(14px, 4vw, 40px) 0;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.album-summary {
+  align-self: center;
+  margin: 4px 0 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 22px 6px 12px;
+  font-size: 1.2rem;
+  font-weight: 800;
+  background: var(--card);
+  border-radius: 999px;
+  box-shadow: var(--shadow-pill);
+}
+
+.album-summary > img {
+  width: 38px;
+  height: 38px;
+}
+
+.album-summary strong {
+  font-size: 1.45rem;
+  color: var(--blue-deep);
+}
+
+.album-page {
+  padding: 16px 18px 20px;
+  background: rgba(255, 255, 255, 0.72);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-card);
+}
+
+.album-title {
+  margin: 0 0 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 1.3rem;
+  font-weight: 800;
+}
+
+.album-title-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.album-count {
+  flex-shrink: 0;
+  padding: 0 14px;
+  font-size: 1rem;
+  line-height: 1.9;
+  color: var(--blue-deep);
+  background: var(--blue-soft);
+  border-radius: 999px;
+  direction: ltr;
+}
+
+.album-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  gap: 16px 12px;
+}
+
+.sticker {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  text-align: center;
+  animation: sticker-in 380ms ease both;
+}
+
+@keyframes sticker-in {
+  from {
+    opacity: 0;
+    transform: scale(0.86);
+  }
+}
+
+.sticker-art {
+  width: 98px;
+  height: 98px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: rgba(41, 64, 135, 0.05);
+  border: 3px dashed rgba(41, 64, 135, 0.18);
+}
+
+/* Not yet earned: a soft silhouette of the animal waiting for its station. */
+.sticker-art > img {
+  width: 74px;
+  height: 74px;
+  filter: brightness(0) opacity(0.16);
+}
+
+.sticker.is-earned .sticker-art {
+  background: transparent;
+  border-color: transparent;
+}
+
+/* Earned: a die-cut sticker (white outline + shadow), slightly tilted. */
+.sticker.is-earned .sticker-art > img {
+  width: 92px;
+  height: 92px;
+  filter: drop-shadow(2px 0 0 #ffffff) drop-shadow(-2px 0 0 #ffffff) drop-shadow(0 2px 0 #ffffff)
+    drop-shadow(0 -2px 0 #ffffff) drop-shadow(0 7px 8px rgba(41, 64, 135, 0.3));
+  transform: rotate(-5deg);
+}
+
+.sticker.is-earned:nth-child(even) .sticker-art > img {
+  transform: rotate(6deg);
+}
+
+.sticker-name {
+  max-width: 100%;
+  font-size: 0.92rem;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--ink-faint);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.sticker.is-earned .sticker-name {
+  color: var(--ink);
+}
+
+@media (max-height: 500px) and (orientation: landscape) {
+  .album-grid {
+    grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  }
+
+  .sticker-art {
+    width: 80px;
+    height: 80px;
+  }
+
+  .sticker-art > img {
+    width: 60px;
+    height: 60px;
+  }
+
+  .sticker.is-earned .sticker-art > img {
+    width: 76px;
+    height: 76px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sticker {
+    animation: none;
+  }
+}

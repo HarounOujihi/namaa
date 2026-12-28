@@ -1,0 +1,221 @@
+/* «شخصية بطلنا الصغير» — the design-2 character picker. */
+
+.hero-genders {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.hero-gender {
+  min-height: 66px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: var(--ink-soft);
+  background: var(--surface);
+  border: 2px solid var(--line);
+  border-radius: 22px;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.hero-gender > img {
+  width: 36px;
+  height: 36px;
+}
+
+.hero-gender.is-boy.is-selected {
+  color: #1561b8;
+  background: #eaf5ff;
+  border: 3px solid #3b8ee8;
+}
+
+.hero-gender.is-girl.is-selected {
+  color: #c2185b;
+  background: #fff0f6;
+  border: 3px solid #e8559a;
+}
+
+.hero-gender:focus-visible,
+.hero-option:focus-visible {
+  outline: 4px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.hero-section-title {
+  margin: 4px 0 -4px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 1.3rem;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.hero-section-title > img {
+  width: 1.5em;
+  height: 1.5em;
+}
+
+.hero-list {
+  list-style: none;
+  margin: 0 -6px;
+  padding: 10px 6px 6px;
+  display: flex;
+  gap: 14px;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+}
+
+.hero-list::-webkit-scrollbar {
+  display: none;
+}
+
+.hero-list > li {
+  flex: 0 0 auto;
+  scroll-snap-align: start;
+}
+
+.hero-option {
+  width: 118px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  background: transparent;
+  border-radius: 20px;
+}
+
+.hero-face {
+  position: relative;
+  width: 104px;
+  height: 104px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  border-radius: 50%;
+  background: #e6f1fd;
+  border: 4px solid #ffffff;
+  box-shadow: 0 0 0 2px #d9e5f6, 0 6px 14px rgba(41, 64, 135, 0.14);
+  transition: box-shadow 0.15s ease, transform 0.15s ease;
+}
+
+.hero-option[data-code="HERO_GIRL"] .hero-face {
+  background: #ffd9e7;
+}
+
+.hero-face > img:first-child {
+  width: 86%;
+  height: 86%;
+  object-fit: contain;
+  border-radius: 0 0 999px 999px;
+}
+
+.hero-option.is-selected .hero-face {
+  box-shadow: 0 0 0 4px #3b82f6, 0 8px 18px rgba(59, 130, 246, 0.3);
+  transform: translateY(-2px);
+}
+
+.hero-option.is-locked .hero-face > img:first-child {
+  opacity: 0.45;
+  filter: saturate(0.5);
+}
+
+.hero-lock {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 46px;
+  height: 46px;
+  transform: translate(-50%, -50%);
+  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.25));
+}
+
+.hero-check {
+  position: absolute;
+  top: -6px;
+  inset-inline-end: -6px;
+  width: 34px;
+  height: 34px;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.2));
+}
+
+.hero-name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--ink-soft);
+}
+
+.hero-option.is-selected .hero-name {
+  color: var(--ink);
+}
+
+.hero-hint {
+  margin: -4px 0 0;
+  padding: 8px 16px;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #7a5200;
+  background: var(--amber-soft);
+  border-radius: var(--radius-md);
+  text-align: center;
+}
+
+.hero-save {
+  width: 100%;
+  min-height: 70px;
+  font-size: 1.5rem;
+}
+
+.hero-save > img {
+  width: 36px;
+  height: 36px;
+}
+
+/* Phones held sideways: tighter rows, and the save button stays reachable while the card scrolls. */
+@media (max-height: 500px) and (orientation: landscape) {
+  .dialog.is-wide {
+    gap: 10px;
+    padding-top: 14px;
+    padding-bottom: 0;
+  }
+
+  .hero-gender {
+    min-height: 50px;
+  }
+
+  .hero-section-title {
+    margin: 0;
+    font-size: 1.15rem;
+  }
+
+  .hero-list {
+    padding-top: 6px;
+  }
+
+  .hero-face {
+    width: 80px;
+    height: 80px;
+  }
+
+  .hero-option {
+    width: 94px;
+    gap: 4px;
+  }
+
+  .hero-save {
+    position: sticky;
+    bottom: 0;
+    min-height: 54px;
+    margin-bottom: 14px;
+    font-size: 1.3rem;
+  }
+}

@@ -3,7 +3,7 @@ import type { OrderingConfig } from "@dyslexia/exercise-core";
 import type { RendererProps } from "../contract.js";
 import { InstructionText } from "../ui.js";
 import { playSoundSequence } from "../audio.js";
-import { primaryButton, stack } from "../styles.js";
+import { secondaryButton, stack } from "../styles.js";
 import { assetUrl, shuffle } from "../utils.js";
 import { RevealRecall, SequenceBuilder, toSequenceCards } from "./SequenceBuilder.js";
 
@@ -26,7 +26,7 @@ export function Ordering(props: RendererProps<OrderingConfig>) {
   );
 }
 
-/** Play button speaks the items in target order; the child then taps them from memory. */
+/** Play button plays the items' recordings in target order; the child then taps them from memory. */
 function SequentialAudioOrdering({ configuration, assetUrls, locked, onSubmit }: RendererProps<OrderingConfig>) {
   const sources = useMemo(
     () =>
@@ -40,14 +40,17 @@ function SequentialAudioOrdering({ configuration, assetUrls, locked, onSubmit }:
     () => shuffle(toSequenceCards(configuration.items, assetUrls)),
     [configuration, assetUrls],
   );
+  const hasAudio = sources.some((source) => source.audioUrl !== undefined);
 
 
   return (
     <section style={stack}>
       <InstructionText>استمع جيدًا، ثم اضغط الكلمات بالترتيب نفسه الذي سمعته</InstructionText>
-      <button type="button" style={primaryButton} onClick={() => playSoundSequence(sources)}>
-        🔊 استمع للترتيب
-      </button>
+      {hasAudio ? (
+        <button type="button" style={secondaryButton} onClick={() => playSoundSequence(sources)}>
+          🔊 استمع للترتيب
+        </button>
+      ) : null}
       <SequenceBuilder
         cards={cards}
         faceDown={false}

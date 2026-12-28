@@ -1,0 +1,81 @@
+/* Play session chrome outside the routes: first load, retry, goodnight. */
+
+.play-boot {
+  justify-content: center;
+}
+
+.goodnight-screen {
+  justify-content: center;
+}
+
+.goodnight-card {
+  margin-block: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 30px 26px;
+  text-align: center;
+}
+
+.goodnight-moon {
+  width: 128px;
+  height: 128px;
+  filter: drop-shadow(0 12px 14px rgba(41, 64, 135, 0.25));
+  animation: goodnight-float 4s ease-in-out infinite;
+}
+
+@keyframes goodnight-float {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-4deg);
+  }
+  50% {
+    transform: translateY(-10px) rotate(4deg);
+  }
+}
+
+.goodnight-title {
+  margin: 0;
+  font-size: 1.75rem;
+  font-weight: 800;
+  line-height: 1.35;
+}
+
+.goodnight-text {
+  margin: 0 0 6px;
+  font-size: 1.2rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+
+.goodnight-parent-link {
+  font-size: 1rem;
+  color: var(--ink-soft);
+}
+
+@media (max-height: 500px) and (orientation: landscape) {
+  .goodnight-card {
+    gap: 8px;
+    padding: 18px 24px;
+  }
+
+  .goodnight-moon {
+    width: 78px;
+    height: 78px;
+  }
+
+  .goodnight-title {
+    font-size: 1.45rem;
+  }
+
+  .goodnight-text {
+    font-size: 1.05rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .goodnight-moon {
+    animation: none;
+  }
+}

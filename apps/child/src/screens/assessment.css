@@ -1,0 +1,263 @@
+/* Diagnostic (AssessmentRunner, «لعبة البداية»): a design-2 style white card
+   for the intro and the done screen, a progress pill with a trophy goal, the
+   player in a white panel and a sticky green «التالي». No right/wrong
+   feedback anywhere. */
+
+.assessment-runner {
+  gap: 16px;
+}
+
+/* Intro and done: the header stays on top, the card centers below it. */
+.assessment-runner.is-centered > .page-header {
+  margin-bottom: auto;
+}
+
+.assessment-runner.is-centered > :last-child {
+  margin-bottom: auto;
+}
+
+/* ── intro / done card ───────────────────────────────────────────────── */
+
+.assessment-card {
+  width: min(100%, 520px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 26px clamp(18px, 5vw, 34px) 28px;
+  background: var(--card);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-card);
+  /* room for the art popping out of the top */
+  margin-top: 70px;
+  text-align: center;
+  animation: assessment-rise 0.4s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+
+.assessment-card-art {
+  width: 128px;
+  height: 128px;
+  margin-top: -76px;
+  filter: drop-shadow(0 14px 18px rgba(41, 64, 135, 0.25));
+}
+
+.assessment-card-copy {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.assessment-title {
+  margin: 0;
+  font-size: 1.75rem;
+  font-weight: 800;
+  line-height: 1.35;
+  color: var(--ink);
+}
+
+.assessment-intro-note {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 18px;
+  border-radius: 999px;
+  background: var(--blue-soft);
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: var(--blue-deep);
+}
+
+.assessment-note-art {
+  width: 28px;
+  height: 28px;
+}
+
+.assessment-done-note {
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+.assessment-cta {
+  width: 100%;
+  margin-top: 6px;
+}
+
+.assessment-cta-art {
+  width: 34px;
+  height: 34px;
+}
+
+/* the done card is a celebration: a soft green glow behind the party art */
+.assessment-card.is-done {
+  background: radial-gradient(120% 70% at 50% 0%, var(--green-soft) 0%, var(--card) 62%);
+}
+
+/* ── progress: one white pill, blue→green fill, trophy at the end ────── */
+
+.assessment-progress {
+  width: min(100%, 760px);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px 8px 18px;
+  padding-inline-start: 18px;
+  padding-inline-end: 10px;
+  background: var(--card);
+  border-radius: 999px;
+  box-shadow: var(--shadow-pill);
+}
+
+.assessment-progress-label {
+  flex-shrink: 0;
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+
+.assessment-progress-track {
+  flex: 1;
+  min-width: 0;
+  height: 16px;
+  border-radius: 999px;
+  background: var(--surface);
+  box-shadow: inset 0 2px 4px rgba(41, 64, 135, 0.1);
+  overflow: hidden;
+}
+
+.assessment-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--green) 0%, var(--blue) 100%);
+  transition: width 0.35s ease;
+}
+
+.assessment-progress-goal {
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+}
+
+/* ── the player's white panel ────────────────────────────────────────── */
+
+.assessment-panel {
+  width: min(100%, 760px);
+  padding: 18px clamp(12px, 3vw, 26px) 24px;
+  background: var(--card);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-card);
+}
+
+/* «التالي» stays in view under long players */
+.assessment-next {
+  position: sticky;
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  z-index: 5;
+  display: flex;
+  justify-content: center;
+  animation: assessment-rise 0.3s ease-out both;
+}
+
+.assessment-next-button {
+  min-width: 260px;
+}
+
+@keyframes assessment-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .assessment-card,
+  .assessment-next {
+    animation: none;
+  }
+
+  .assessment-progress-fill {
+    transition: none;
+  }
+}
+
+/* Phones held sideways: the card turns into a row, the chrome slims down. */
+@media (max-height: 500px) and (orientation: landscape) {
+  .assessment-runner {
+    gap: 10px;
+    padding-bottom: 14px;
+  }
+
+  .assessment-card {
+    width: min(100%, 640px);
+    flex-direction: row;
+    gap: 22px;
+    margin-top: 0;
+    padding: 18px 26px;
+    text-align: start;
+  }
+
+  .assessment-card-art {
+    width: 110px;
+    height: 110px;
+    margin-top: 0;
+  }
+
+  .assessment-card-copy {
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .assessment-title {
+    font-size: 1.45rem;
+  }
+
+  .assessment-cta {
+    min-height: 50px;
+    margin-top: 2px;
+  }
+
+  .assessment-progress {
+    padding-top: 4px;
+    padding-bottom: 4px;
+  }
+
+  .assessment-progress-goal {
+    width: 28px;
+    height: 28px;
+  }
+
+  .assessment-panel {
+    padding: 12px 14px 16px;
+    border-radius: var(--radius-lg);
+  }
+
+  .assessment-next {
+    bottom: 8px;
+  }
+
+  .assessment-next-button {
+    min-height: 50px;
+  }
+}
+
+@supports not (width: min(1px, 2px)) {
+  .assessment-card {
+    width: 100%;
+    max-width: 520px;
+    padding: 26px 5vw 28px;
+  }
+  .assessment-progress,
+  .assessment-panel {
+    width: 100%;
+    max-width: 760px;
+  }
+  .assessment-panel {
+    padding: 18px 3vw 24px;
+  }
+}

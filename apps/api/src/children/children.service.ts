@@ -3,7 +3,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { UserRole } from '@prisma/client';
+import { ChildGender, UserRole } from '@prisma/client';
 import { randomInt } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { AssetsService } from '../assets/assets.service';
@@ -18,6 +18,9 @@ export interface ChildView {
   gradeLevel: string | null;
   avatarAssetId: string | null;
   avatarUrl: string | null;
+  /** Play profile picked in the child app (null until the first pick). */
+  gender: ChildGender | null;
+  character: string | null;
 }
 
 // Unambiguous alphabet for human-transcribed invite codes.
@@ -191,6 +194,8 @@ export class ChildrenService {
     birthDate: Date;
     gradeLevel: string | null;
     avatarAssetId: string | null;
+    gender: ChildGender | null;
+    character: string | null;
   }): Promise<ChildView> {
     return {
       id: child.id,
@@ -201,6 +206,8 @@ export class ChildrenService {
       avatarUrl: child.avatarAssetId
         ? await this.assets.urlForAssetId(child.avatarAssetId)
         : null,
+      gender: child.gender,
+      character: child.character,
     };
   }
 }

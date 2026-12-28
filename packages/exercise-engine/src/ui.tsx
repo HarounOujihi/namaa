@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import type { PromptSpec } from "@dyslexia/exercise-core";
 import { playSound } from "./audio.js";
 import {
+  COLORS,
   instructionText,
   optionButton,
   optionButtonDisabled,
@@ -13,7 +14,10 @@ import {
 } from "./styles.js";
 import { assetUrl } from "./utils.js";
 
-/** Big round play-sound control: audio asset when available, TTS of the text otherwise. */
+/**
+ * Big round play-sound control for an audio asset. There is no text-to-speech:
+ * without a resolvable audio asset there is no sound button at all.
+ */
 export function PlaySoundButton({
   audioUrl,
   label = "تشغيل الصوت",
@@ -23,6 +27,9 @@ export function PlaySoundButton({
   label?: string;
   size?: number;
 }) {
+  if (audioUrl === undefined) {
+    return null;
+  }
   return (
     <button
       type="button"
@@ -36,9 +43,8 @@ export function PlaySoundButton({
 }
 
 /**
- * Uniform prompt rendering: audio control if the prompt carries a resolvable
- * audio asset, the picture when present, and the text (which also doubles as
- * the TTS fallback per the exercise type spec).
+ * Uniform prompt rendering: the picture when present, the text, and a sound
+ * button only when the prompt carries a resolvable audio asset (no TTS).
  */
 export function PromptView({
   prompt,
@@ -59,7 +65,7 @@ export function PromptView({
     <div style={promptCard}>
       {imageUrl !== undefined ? <img src={imageUrl} alt="" style={promptImage} /> : null}
       {hasText ? <p style={promptText}>{text}</p> : null}
-      {audioUrl !== undefined ? <PlaySoundButton audioUrl={audioUrl} /> : null}
+      <PlaySoundButton audioUrl={audioUrl} />
     </div>
   );
 }
@@ -108,7 +114,7 @@ export function UnavailableCard() {
       <span style={{ fontSize: "3rem" }} aria-hidden>
         🧩
       </span>
-      <p style={{ ...promptText, fontSize: "1.5rem" }}>هذا النوع من الأنشطة غير متاح بعد</p>
+      <p style={{ ...instructionText, fontSize: "1.4rem", color: COLORS.ink }}>هذا النوع من الأنشطة غير متاح بعد</p>
     </div>
   );
 }

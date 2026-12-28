@@ -1,4 +1,4 @@
-# رحلتي — Arabic Dyslexia Diagnosis & Treatment Platform
+# رفيق (Rafik) — Arabic Dyslexia Diagnosis & Treatment Platform
 
 An integrated digital therapeutic platform for **diagnosing and treating dyslexia in Arabic-speaking children**: a gamified child journey (island roadmap, adaptive difficulty, stars & rewards), a parent portal, a specialist workspace, and a fully data-driven content CMS — one backend, one database, four apps.
 
@@ -19,7 +19,7 @@ Super Admin → CMS (apps/admin) → Skills / Roadmap / Exercise Types / Exercis
 | Piece | Tech |
 |---|---|
 | Backend | NestJS 11 + Prisma 6, PostgreSQL (JSONB exercise configs), S3-compatible storage (MinIO in dev) |
-| Child app | Vite + React 19 — Arabic-only, RTL, touch-first, plain CSS, admin-managed sound events (audio only, no TTS) |
+| Child app | Vite + React 19 — Arabic-only, RTL, touch-first, plain CSS, Baloo Bhaijaan 2 + Noto Naskh Arabic, Fluent 3D emoji art (MIT), admin-managed sound events (audio only, no TTS) |
 | Admin CMS | Vite + React 19 + shadcn/ui (Base UI) + Tailwind v4 — English, internal tool |
 | Parent/Specialist portal | Next.js 15 + shadcn/ui + next-intl — **ar / en / fr** with live RTL⇄LTR |
 | Shared packages | `exercise-core` (types, evaluators, Arabic text utils — 32 unit tests), `exercise-engine` (7 exercise renderers) |
@@ -66,9 +66,10 @@ apps/
   api/      NestJS — auth (JWT, 3 login roles), children & invites, play content,
             attempts + server-side evaluation, assessment, progression engine,
             rewards, platform sounds, admin CMS API, parent & specialist APIs
-  child/    Public landing page (single login), roadmap library (categories →
-            roadmaps with per-roadmap progress), journey map, exercise runner,
-            diagnostic assessment, rewards shop, screen-time goodnight screen;
+  child/    «رفيق» sky design: public landing page (single login), children
+            picker with hero characters, home rail of world cards, tabs
+            (games, stickers, achievements + owl shop), journey map, exercise
+            runner, diagnostic, grown-up-gated parents' area, goodnight screen;
             path-based routes (/play, /roadmaps/<id>, …) for back/deep links
   admin/    Exercises (visual config editor + JSON), types, roadmaps + categories
             (covers, publish state), assessments, asset library, platform sounds
@@ -79,6 +80,7 @@ packages/
   exercise-core/     Shared types, answer evaluators, Arabic text utilities (vitest)
   exercise-engine/   Dependency-free React renderers for the 7 exercise types
   sound-events/      Catalog of named sound moments (admin slots + playback keys)
+  characters/        Hero characters the child can pick (codes, names, star unlocks)
 ```
 
 ## Key flows

@@ -1,0 +1,118 @@
+/* The grown-ups' area: children with their actions, then the account. */
+
+.parents-section {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.parents-title {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 1.35rem;
+  font-weight: 800;
+}
+
+.parents-title > img {
+  width: 36px;
+  height: 36px;
+}
+
+.parents-children {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.parents-child {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 14px;
+  padding: 12px 14px;
+  background: var(--surface);
+  border: 2px solid transparent;
+  border-radius: var(--radius-md);
+}
+
+.parents-child.is-active {
+  background: var(--blue-soft);
+  border-color: var(--blue);
+}
+
+.parents-child .avatar {
+  --avatar-size: 64px;
+  border-width: 3px;
+}
+
+.parents-child-copy {
+  flex: 1;
+  min-width: 110px;
+  display: flex;
+  flex-direction: column;
+}
+
+.parents-child-name {
+  font-size: 1.2rem;
+  font-weight: 800;
+}
+
+.parents-child-grade {
+  font-size: 0.9rem;
+  color: var(--ink-soft);
+}
+
+.parents-child-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.pill-button.parents-action {
+  min-height: 48px;
+  padding: 4px 16px 4px 12px;
+  font-size: 1rem;
+  box-shadow: 0 4px 10px rgba(41, 64, 135, 0.1);
+}
+
+.pill-button.parents-action > img {
+  width: 26px;
+  height: 26px;
+}
+
+.big-button.parents-play {
+  min-width: 0;
+  min-height: 48px;
+  padding: 6px 24px;
+  font-size: 1.1rem;
+}
+
+.big-button.parents-add {
+  align-self: flex-start;
+  min-width: 0;
+  min-height: 54px;
+  font-size: 1.15rem;
+}
+
+.parents-account {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+@media (max-width: 520px) {
+  .parents-child-actions {
+    width: 100%;
+  }
+
+  .big-button.parents-play {
+    margin-inline-start: auto;
+  }
+}

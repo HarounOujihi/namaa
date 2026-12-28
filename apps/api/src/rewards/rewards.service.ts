@@ -1,4 +1,5 @@
-import { Injectable, Logger, NotFoundException, ConflictException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { characterDef, isCharacterUnlocked, type ChildGender } from '@dyslexia/characters';
 import { PrismaService } from '../prisma/prisma.service';
 
 /**
@@ -200,6 +201,28 @@ export class RewardsService {
       this.prisma.childReward.update({ where: { id: owned.id }, data: { equipped: true } }),
     ]);
     return { balance: await this.balanceOf(childId), equippedId: rewardId };
+  }
+
+  /**
+   * Saves the child's hero and gender. Locked heroes are refused: a character
+   * opens once the child's lifetime stars reach its threshold (nothing is spent).
+   */
+  async setCharacter(childId: string, gender: ChildGender, code: string) {
+    const def = characterDef(code);
+    if (!def) {
+      throw new BadRequestException('Unknown character');
+    }
+    if (!isCharacterUnlocked(def, await this.lifetimeStars(childId))) {
+      // Arabic counted noun: 3–10 take the plural, 11+ the singular.
+      const tens = def.unlockStars % 100;
+      const noun = tens >= 3 && tens <= 10 ? 'نجوم' : 'نجمة';
+      throw new ConflictException(`اجمع ${def.unlockStars} ${noun} لتفتح هذه الشخصية`);
+    }
+    return this.prisma.childProfile.update({
+      where: { id: childId },
+      data: { gender, character: def.code },
+      select: { gender: true, character: true },
+    });
   }
 
   private async balanceOf(childId: string): Promise<number> {

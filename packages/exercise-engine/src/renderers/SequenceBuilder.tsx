@@ -8,6 +8,7 @@ import {
   primaryButtonDisabled,
   sequenceCard,
   sequenceCardBack,
+  sequenceCardFaceDown,
   sequenceCardSelected,
   sequenceCardText,
   sequenceGrid,
@@ -84,7 +85,7 @@ export function SequenceBuilder({
               key={card.id}
               type="button"
               aria-pressed={isSelected}
-              style={isSelected ? sequenceCardSelected : sequenceCard}
+              style={isSelected ? sequenceCardSelected : faceDown ? sequenceCardFaceDown : sequenceCard}
               onClick={() => toggle(card.id)}
             >
               {isSelected ? (

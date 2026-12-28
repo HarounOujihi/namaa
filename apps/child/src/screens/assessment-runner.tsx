@@ -5,8 +5,9 @@ import { ApiError, submitPlayAssessmentAttempt } from "../api";
 import { playSoundEvent } from "../sound-player";
 import { newClientId } from "../client-id";
 import type { PlayAssessmentAttemptAnswer, PlayAssessmentItem } from "../types";
-import { Mascot } from "../components/Mascot";
+import { Art } from "../components/Art";
 import { PageHeader } from "../components/PageHeader";
+import "./assessment.css";
 
 interface AssessmentRunnerProps {
   token: string;
@@ -118,18 +119,26 @@ export function AssessmentRunner({
 
   if (phase === "intro") {
     return (
-      <main className="screen assessment-runner">
+      <main className="screen assessment-runner is-centered">
         {header}
-        <Mascot />
-        <h1 className="screen-title">سنلعب لعبة قصيرة وممتعة!</h1>
-        <p className="assessment-intro-note">ليس فيها نجاح أو خطأ</p>
-        <button
-          type="button"
-          className="big-button"
-          onClick={() => setPhase(items.length > 0 ? "item" : "closing")}
-        >
-          ابدأ
-        </button>
+        <section className="assessment-card">
+          <Art name="ui-owl" className="assessment-card-art" />
+          <div className="assessment-card-copy">
+            <h1 className="assessment-title">سنلعب لعبة قصيرة وممتعة!</h1>
+            <p className="assessment-intro-note">
+              <Art name="ui-sparkles" className="assessment-note-art" />
+              ليس فيها نجاح أو خطأ
+            </p>
+            <button
+              type="button"
+              className="big-button confirm assessment-cta"
+              onClick={() => setPhase(items.length > 0 ? "item" : "closing")}
+            >
+              ابدأ
+              <Art name="ui-rocket" className="assessment-cta-art" />
+            </button>
+          </div>
+        </section>
       </main>
     );
   }
@@ -153,37 +162,49 @@ export function AssessmentRunner({
           >
             <div className="assessment-progress-fill" style={{ width: `${progressPercent}%` }} />
           </div>
+          <Art name="ui-trophy" className="assessment-progress-goal" />
         </div>
 
-        <ExercisePlayer
-          key={item.id}
-          typeCode={item.typeCode}
-          configuration={item.configuration}
-          assetUrls={item.assetUrls}
-          onAnswer={handleAnswer}
-        />
+        <section className="assessment-panel">
+          <ExercisePlayer
+            key={item.id}
+            typeCode={item.typeCode}
+            configuration={item.configuration}
+            assetUrls={item.assetUrls}
+            onAnswer={handleAnswer}
+          />
+        </section>
 
         {answered ? (
-          <button
-            type="button"
-            className="big-button assessment-next-button"
-            ref={nextButtonRef}
-            onClick={handleNext}
-          >
-            التالي ➡
-          </button>
+          <div className="assessment-next">
+            <button
+              type="button"
+              className="big-button confirm assessment-next-button"
+              ref={nextButtonRef}
+              onClick={handleNext}
+            >
+              التالي <span aria-hidden="true">⬅</span>
+            </button>
+          </div>
         ) : null}
       </main>
     );
   }
 
   return (
-    <main className="screen assessment-runner">
+    <main className="screen assessment-runner is-centered">
       {header}
-      <h1 className="assessment-done-title">🎉 أحسنت! انتهت اللعبة — سنبدأ الآن رحلة ممتعة معًا</h1>
-      <button type="button" className="big-button" onClick={handleFinish}>
-        هيا نلعب
-      </button>
+      <section className="assessment-card is-done">
+        <Art name="ui-party" className="assessment-card-art" />
+        <div className="assessment-card-copy">
+          <h1 className="assessment-title">أحسنت! انتهت اللعبة</h1>
+          <p className="assessment-done-note">سنبدأ الآن رحلة ممتعة معًا</p>
+          <button type="button" className="big-button confirm assessment-cta" onClick={handleFinish}>
+            هيا نلعب
+            <Art name="ui-rocket" className="assessment-cta-art" />
+          </button>
+        </div>
+      </section>
     </main>
   );
 }

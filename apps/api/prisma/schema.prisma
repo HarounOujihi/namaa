@@ -37,6 +37,13 @@ enum RewardTransactionType {
   SPENT
 }
 
+// The child's gender as picked in the child app's character picker: the
+// hero art and its gendered names follow it.
+enum ChildGender {
+  BOY
+  GIRL
+}
+
 // =========================================================================
 // IDENTITY
 // CHILD is deliberately not a login role here — a child is a profile
@@ -108,6 +115,10 @@ model ChildProfile {
   // Who created this profile: PARENT (family screen) or SPECIALIST
   // (institutional onboarding, starts unclaimed — see ChildInviteCode).
   createdByRole UserRole
+  // Play profile, picked by the child in the app: the hero character
+  // (a code from @dyslexia/characters) and the gender its art follows.
+  gender        ChildGender?
+  character     String?
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 

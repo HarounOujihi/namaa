@@ -49,7 +49,7 @@ export function AppShell() {
             <BrainIcon className="size-4" />
           </div>
           <div className="leading-tight">
-            <p className="text-sm font-semibold">Dyslexia Therapy</p>
+            <p className="text-sm font-semibold">Rafik · رفيق</p>
             <p className="text-xs text-muted-foreground">Super Admin CMS</p>
           </div>
         </div>

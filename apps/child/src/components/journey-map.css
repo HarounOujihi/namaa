@@ -1,63 +1,88 @@
-/* Journey map — the child's roadmap drawn as a winding island path.
-   One sticky header, then a tall map: sandy road, round stage stops,
-   palm/bush greenery, water washes at both shores. */
+/* Journey map — the roadmap drawn as a sky adventure: a white cloud road
+   winding over the sky, glossy stage stops, white name pills, clouds and
+   twinkles. Vertical on phones (portrait) and desktop; sideways and scrolling
+   on phones held sideways. The page sky shows through (no background). */
 
 .journey {
+  --node: 84px;
   position: relative;
   width: min(720px, 100%);
-  border-radius: var(--radius-lg);
-  overflow: hidden;
-  overflow: clip;
-  background:
-    radial-gradient(120% 210px at 50% 0, #ddf0f7 0%, rgba(221, 240, 247, 0) 72%),
-    radial-gradient(120% 210px at 50% 100%, #ddf0f7 0%, rgba(221, 240, 247, 0) 72%),
-    linear-gradient(180deg, #fdf3e0 0%, #faeccf 100%);
+}
+
+.journey-scroller {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.journey-track {
+  position: relative;
 }
 
 .journey-art {
   position: absolute;
-  inset: 0;
+  top: 0;
+  left: 0;
+  overflow: visible;
   pointer-events: none;
 }
 
-/* the sandy road itself */
+/* ── The road ─────────────────────────────────────────────────────────── */
+
+.journey-road-shade {
+  fill: none;
+  stroke: rgba(63, 98, 178, 0.16);
+  stroke-width: 40px;
+  stroke-linecap: round;
+}
+
 .journey-road-edge {
   fill: none;
-  stroke: #d8ae72;
-  stroke-width: 36px;
+  stroke: #d3e1fa;
+  stroke-width: 42px;
   stroke-linecap: round;
 }
 
 .journey-road {
   fill: none;
-  stroke: #e8c98f;
-  stroke-width: 30px;
+  stroke: #ffffff;
+  stroke-width: 34px;
   stroke-linecap: round;
 }
 
 .journey-road-dashes {
   fill: none;
-  stroke: #fff8e1;
-  stroke-width: 5px;
+  stroke: #c3d5f6;
+  stroke-width: 6px;
   stroke-linecap: round;
-  stroke-dasharray: 1 20;
+  stroke-dasharray: 2 18;
 }
 
-.journey-wave {
-  fill: none;
-  stroke: #a7cfe0;
-  stroke-width: 5px;
-  stroke-linecap: round;
+/* the stretch already traveled glows gold up to the owl */
+.journey-road-dashes.is-traveled {
+  stroke: var(--gold);
+  stroke-width: 7px;
 }
 
-.journey-pebble {
-  fill: #d9bd8d;
+.journey-cloud-body {
+  fill: #ffffff;
+  opacity: 0.88;
 }
 
-.journey-deco {
-  font-size: 38px;
-  opacity: 0.85;
+.journey-cloud-shade {
+  fill: rgba(83, 120, 200, 0.12);
 }
+
+.journey-sparkle {
+  fill: #ffffff;
+  opacity: 0.95;
+}
+
+.journey-sparkle.is-gold {
+  fill: #ffd45a;
+}
+
+/* ── Stops ────────────────────────────────────────────────────────────── */
 
 .journey-rows {
   position: absolute;
@@ -69,113 +94,181 @@
 
 .journey-row {
   position: absolute;
-  width: min(46vw, 170px);
   display: flex;
   flex-direction: column;
   align-items: center;
 }
 
 .journey-node {
+  --node-a: #35c3f3;
+  --node-b: #0b85c8;
+  --node-glow: rgba(11, 133, 200, 0.4);
   position: relative;
-  width: 84px;
-  height: 84px;
+  width: var(--node);
+  height: var(--node);
   margin-top: 10px;
+  padding: 0;
+  border: 5px solid #ffffff;
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
   font-family: inherit;
-  font-size: 2.2rem;
-  font-weight: 900;
-  border: 4px solid #ffffff;
-  box-shadow: 0 6px 0 rgba(93, 64, 55, 0.16);
+  font-size: 2.1rem;
+  font-weight: 800;
+  color: #ffffff;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.16);
+  background: linear-gradient(160deg, var(--node-a) 0%, var(--node-b) 100%);
+  box-shadow:
+    inset 0 -7px 0 rgba(0, 0, 0, 0.12),
+    0 12px 24px var(--node-glow);
   cursor: pointer;
-  transition: transform 0.08s ease;
+  transition: transform 0.1s ease;
+}
+
+/* the glossy highlight across the top of every stop */
+.journey-node::before {
+  content: "";
+  position: absolute;
+  top: 6%;
+  left: 18%;
+  width: 64%;
+  height: 38%;
+  border-radius: 50%;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.6) 0%, rgba(255, 255, 255, 0) 100%);
+  pointer-events: none;
 }
 
 .journey-node:active {
-  transform: translateY(3px);
+  transform: translateY(3px) scale(0.97);
 }
 
 .journey-node:focus-visible {
-  outline: 4px solid var(--secondary);
+  outline: 4px solid var(--focus);
   outline-offset: 6px;
 }
 
 .journey-glyph {
+  position: relative;
   line-height: 1;
 }
 
-.journey-node.is-open,
-.journey-node.is-current {
-  background: var(--accent);
-  color: #6b4004;
+.journey-node-art {
+  position: relative;
+  width: 58%;
+  height: 58%;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+/* a little star earned on every finished stop */
+.journey-node-star {
+  position: absolute;
+  top: -10px;
+  inset-inline-end: -8px;
+  width: 34px;
+  height: 34px;
+  filter: drop-shadow(0 3px 3px rgba(41, 64, 135, 0.25));
+  pointer-events: none;
 }
 
 .journey-node.is-current {
-  border-color: #fff3d6;
+  --node-a: #ffc93c;
+  --node-b: #ff7a14;
+  --node-glow: rgba(255, 122, 20, 0.5);
+  border-color: #fff6dc;
+  box-shadow:
+    inset 0 -7px 0 rgba(0, 0, 0, 0.12),
+    0 0 0 6px rgba(255, 193, 46, 0.38),
+    0 14px 30px var(--node-glow);
 }
 
 /* "you are here": a warm ring breathing around the current stop */
 .journey-node.is-current::after {
   content: "";
   position: absolute;
-  inset: -9px;
+  top: -12px;
+  right: -12px;
+  bottom: -12px;
+  left: -12px;
   border-radius: 50%;
-  border: 5px solid rgba(255, 167, 38, 0.9);
+  border: 5px solid rgba(255, 193, 46, 0.9);
   animation: journey-pulse 1.9s ease-out infinite;
   pointer-events: none;
 }
 
 .journey-node.is-completed {
-  background: #58b368;
-  color: #ffffff;
-  box-shadow:
-    0 0 0 6px rgba(88, 179, 104, 0.28),
-    0 6px 0 rgba(93, 64, 55, 0.16);
+  --node-a: #2fdcab;
+  --node-b: #0ea67a;
+  --node-glow: rgba(14, 166, 122, 0.4);
 }
 
 .journey-node.is-completed .journey-glyph {
-  font-size: 3rem;
+  font-size: 2.6rem;
 }
 
 .journey-node.is-locked {
-  background: #b6c4cd;
-  color: #5d6b74;
-  border-color: #e7edf1;
+  --node-glow: rgba(41, 64, 135, 0.2);
+  background: linear-gradient(160deg, #ffffff 0%, #dde5f2 100%);
   cursor: default;
 }
 
 .journey-node.is-soon {
-  background: transparent;
-  border: 4px dashed #cfab7c;
+  border: 4px dashed rgba(120, 155, 220, 0.55);
+  background: rgba(255, 255, 255, 0.55);
   box-shadow: none;
-  color: #a1886d;
   cursor: default;
 }
 
+.journey-node.is-soon::before {
+  display: none;
+}
+
+.journey-node.is-soon .journey-node-art {
+  width: 52%;
+  height: 52%;
+  opacity: 0.85;
+}
+
+/* station names: white pills under each stop */
 .journey-label {
-  margin-top: 10px;
-  font-size: 1.15rem;
+  max-width: 100%;
+  margin-top: 12px;
+  padding: 3px 14px;
+  font-size: 1.05rem;
   font-weight: 800;
+  line-height: 1.45;
   color: var(--ink);
   text-align: center;
-  line-height: 1.4;
+  background: var(--card);
+  border-radius: 999px;
+  box-shadow: var(--shadow-pill);
+}
+
+.journey-row.is-current .journey-label {
+  color: #d4600a;
+}
+
+.journey-row.is-locked .journey-label {
+  color: var(--ink-soft);
 }
 
 .journey-row.is-soon .journey-label {
-  color: var(--ink-soft);
   font-weight: 700;
+  color: var(--ink-soft);
+  background: rgba(255, 255, 255, 0.6);
+  box-shadow: none;
 }
 
 /* the traveler: the owl perched on the current stop */
 .journey-owl {
   position: absolute;
-  top: -60px;
+  top: -58px;
   left: 50%;
-  width: 80px;
-  transform: translateX(-50%);
   z-index: 2;
+  width: 78px;
+  border-radius: 50%;
+  transform: translateX(-50%);
   pointer-events: none;
 }
 
@@ -184,27 +277,77 @@
   width: 100%;
   height: auto;
   animation: journey-bob 2.4s ease-in-out infinite;
-  filter: drop-shadow(0 4px 3px rgba(52, 26, 10, 0.25));
+  filter: drop-shadow(0 6px 6px rgba(41, 64, 135, 0.28));
 }
 
 /* gentle feedback for a locked stop — never red, never loud */
 .journey-hint {
   position: absolute;
   left: 50%;
-  transform: translateX(-50%);
   z-index: 4;
+  width: -webkit-max-content;
+  width: max-content;
+  max-width: min(320px, 92%);
   margin: 0;
-  padding: 8px 18px;
-  max-width: min(300px, 92%);
-  background: #fffdf7;
-  border: 3px solid var(--border);
-  border-radius: 16px;
-  box-shadow: 0 4px 10px rgba(93, 64, 55, 0.14);
+  padding: 10px 20px;
   font-size: 1.05rem;
   font-weight: 800;
-  color: var(--ink-soft);
+  line-height: 1.45;
+  color: var(--ink);
   text-align: center;
+  background: var(--card);
+  border-radius: 999px;
+  box-shadow: var(--shadow-card);
+  transform: translateX(-50%);
   animation: journey-hint-in 0.25s ease-out;
+}
+
+/* ── Phones held sideways: a sideways road that scrolls ──────────────── */
+
+.journey.is-horizontal {
+  --node: 72px;
+  width: 100%;
+  height: max(220px, calc(100vh - 132px));
+}
+
+.journey.is-horizontal .journey-scroller {
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 28px, #000 calc(100% - 28px), transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0, #000 28px, #000 calc(100% - 28px), transparent 100%);
+}
+
+.journey.is-horizontal .journey-scroller::-webkit-scrollbar {
+  display: none;
+}
+
+.journey.is-horizontal .journey-node {
+  font-size: 1.8rem;
+}
+
+.journey.is-horizontal .journey-node.is-completed .journey-glyph {
+  font-size: 2.2rem;
+}
+
+.journey.is-horizontal .journey-node-star {
+  width: 28px;
+  height: 28px;
+}
+
+.journey.is-horizontal .journey-label {
+  margin-top: 10px;
+  font-size: 0.98rem;
+}
+
+.journey.is-horizontal .journey-owl {
+  top: -50px;
+  width: 66px;
+}
+
+.journey.is-horizontal .journey-hint {
+  bottom: 8px;
 }
 
 @keyframes journey-pulse {
@@ -213,11 +356,11 @@
     opacity: 0.9;
   }
   70% {
-    transform: scale(1.3);
+    transform: scale(1.25);
     opacity: 0;
   }
   100% {
-    transform: scale(1.3);
+    transform: scale(1.25);
     opacity: 0;
   }
 }
@@ -264,9 +407,8 @@
     width: 100%;
     max-width: 720px;
   }
-  .journey-row {
-    width: 46vw;
-    max-width: 170px;
+  .journey.is-horizontal {
+    height: 240px;
   }
   .journey-hint {
     max-width: 92%;

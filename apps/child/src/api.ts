@@ -17,6 +17,7 @@ import type {
   UpdateChildInput,
   PlayRecommendation,
   ChildSettings,
+  ChildHeroInput,
 } from "./types";
 
 const API_BASE = import.meta.env.VITE_API_URL ?? "http://localhost:3000";
@@ -192,6 +193,15 @@ export function equipPlayReward(
     method: "POST",
     token,
     body: { rewardId },
+  });
+}
+
+/** Saves the hero the child picked; a locked hero is refused (409 with an Arabic message). */
+export function setChildHero(token: string, childId: string, input: ChildHeroInput): Promise<ChildHeroInput> {
+  return request<ChildHeroInput>(`/play/${encodeURIComponent(childId)}/character`, {
+    method: "PUT",
+    token,
+    body: input,
   });
 }
 

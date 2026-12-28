@@ -1,0 +1,45 @@
+/* «للكبار فقط»: one big multiplication and its answer box. */
+
+.parent-gate-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  direction: ltr;
+}
+
+.parent-gate-question {
+  font-size: 2.3rem;
+  font-weight: 800;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.parent-gate-input {
+  width: 124px;
+  min-height: 66px;
+  font: inherit;
+  font-size: 2.1rem;
+  font-weight: 800;
+  text-align: center;
+  color: var(--ink);
+  background: var(--surface);
+  border: 2px solid var(--line);
+  border-radius: var(--radius-md);
+}
+
+.parent-gate-input:focus {
+  outline: 4px solid rgba(27, 154, 224, 0.25);
+  border-color: var(--blue);
+  background: var(--card);
+}
+
+.parent-gate-note {
+  margin: 0;
+  padding: 8px 12px;
+  text-align: center;
+  font-weight: 700;
+  color: #7a5200;
+  background: var(--amber-soft);
+  border-radius: var(--radius-md);
+}

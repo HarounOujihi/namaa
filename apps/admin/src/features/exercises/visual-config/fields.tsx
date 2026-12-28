@@ -182,7 +182,7 @@ export function PromptFields({
             dir="rtl"
             className="text-right"
             value={asString(prompt.text)}
-            placeholder="Arabic prompt text (also the TTS fallback)"
+            placeholder="Arabic prompt text (shown to the child)"
             onChange={(event) => onChange(withOptionalText(prompt, "text", event.target.value))}
           />
         </FieldRow>

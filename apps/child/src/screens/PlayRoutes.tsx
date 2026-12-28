@@ -1,83 +1,64 @@
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
+import type { ReactNode } from "react";
 import { Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
-import { JourneyMap } from "../components/JourneyMap";
+import { WORLD_ART, pickById } from "../art";
+import type { ArtName } from "../art";
+import { gameGroups, openActivities, stickerAlbum } from "../collections";
+import { CoinChip } from "../components/CoinChip";
+import { HubNotice, HubScreen, HubTitle } from "../components/HubScreen";
 import { PageHeader } from "../components/PageHeader";
+import { CardRail, RailSkeleton, WorldCard, toneAt } from "../components/WorldRail";
+import { gameTypeOf } from "../game-types";
 import { backState, backToOf, pathOf, useBack } from "../navigation";
 import {
-  CHILDREN_PATH,
+  GAMES_PATH,
   NO_COMPLETED_ITEMS,
   PLAY_PATH,
   PRACTICE_ACTIVITY,
   activityPath,
   bucketIdForRoadmap,
+  bucketProgress,
   buildBuckets,
   categoryPath,
   continueRoadmapId,
   findCategoryBucket,
   findPlayableItem,
   findRoadmap,
+  gameTypePath,
   journeyParentPath,
   nextPlayableItem,
-  owlRoadmapId,
   parseOrder,
   playHome,
   playableItems,
   resolveStage,
   roadmapPath,
+  roadmapStatus,
   stagePath,
 } from "../play-views";
+import type { ProgressStatus } from "../play-views";
 import { playSoundEvent } from "../sound-player";
 import type { PlayRoadmapSummary, PlayStageItem } from "../types";
+import { AchievementsScreen } from "./AchievementsScreen";
 import { AssessmentRunner } from "./assessment-runner";
 import { ExerciseRunner } from "./ExerciseRunner";
+import { GameListScreen } from "./GameListScreen";
+import { JourneyScreen } from "./JourneyScreen";
 import { usePlay } from "./PlayLayout";
-import { RewardsScreen } from "./RewardsScreen";
-import { CategoriesPage, CategoryPage, LibrarySkeleton } from "./RoadmapLibrary";
-import type { RoadmapEntry } from "./RoadmapLibrary";
+import type { PlayContextValue } from "./PlayLayout";
 import { StageScreen } from "./StageScreen";
+import { StickersScreen } from "./StickersScreen";
+import "./play-routes.css";
 
-/** 🎁 in every play header: rewards open over the current screen and return to it. */
-function RewardsButton() {
-  const navigate = useNavigate();
-  const location = useLocation();
-  return (
-    <button
-      type="button"
-      className="icon-button compact"
-      aria-label="جوائزي"
-      onClick={() => void navigate("/rewards", { state: backState(pathOf(location)) })}
-    >
-      🎁
-    </button>
-  );
+const CTA: Record<ProgressStatus, string> = { new: "ابدأ", going: "تابع", done: "العب مجددًا" };
+
+const STATIONS = "المحطات";
+
+/** 3D art for a world without an admin cover, stable per id. */
+function worldArt(id: string): ArtName {
+  return `world-${pickById(id, WORLD_ART)}`;
 }
 
-/** The "let's start" banner on the library surfaces until the child took the diagnostic. */
-function AssessmentBanner() {
-  const { assessment, loading, loadError } = usePlay();
-  const navigate = useNavigate();
-  const location = useLocation();
-  if (loading || loadError !== null || assessment === null || !assessment.needsAssessment || assessment.items.length === 0) {
-    return null;
-  }
-  return (
-    <section className="card assessment-banner">
-      <div className="assessment-banner-copy">
-        <h2 className="assessment-banner-title">🚀 لنبدأ رحلتك!</h2>
-        <p className="assessment-banner-subtitle">لعبة قصيرة تساعدنا على اختيار الأنشطة المناسبة لك</p>
-      </div>
-      <button
-        type="button"
-        className="big-button assessment-banner-button"
-        onClick={() => void navigate("/assessment", { state: backState(pathOf(location)) })}
-      >
-        ابدأ
-      </button>
-    </section>
-  );
-}
-
-/** Opening a journey from a library surface: says its name and records where it came from. */
+/** Opening a journey from a rail: records where it came from, so back returns there. */
 function useOpenRoadmap(): (roadmapId: string) => void {
   const { library } = usePlay();
   const navigate = useNavigate();
@@ -90,127 +71,153 @@ function useOpenRoadmap(): (roadmapId: string) => void {
   };
 }
 
-/** `/play`: the library home, or the single roadmap's journey. */
+/** A roadmap as a rail card: its cover, passed stations and the next step. */
+function roadmapCard(
+  roadmap: PlayRoadmapSummary,
+  index: number,
+  progressOf: PlayContextValue["progressOf"],
+  onOpen: () => void,
+  subtitle: string | null,
+): ReactNode {
+  const progress = progressOf(roadmap);
+  return (
+    <WorldCard
+      key={roadmap.id}
+      tone={toneAt(index)}
+      title={roadmap.name}
+      subtitle={subtitle}
+      coverUrl={roadmap.coverUrl}
+      fallbackArt={worldArt(roadmap.id)}
+      progress={{ done: progress.completedStages, total: progress.totalStages, unit: STATIONS }}
+      cta={CTA[roadmapStatus(progress)]}
+      index={index}
+      onOpen={onOpen}
+    />
+  );
+}
+
+/**
+ * `/play` (design 1): one rail of worlds. The diagnostic «رحلة التعارف» leads
+ * until it is taken; with several categories a «تابع رحلتك» shortcut comes
+ * next, then one card per category; a single group lists its roadmaps.
+ */
 export function PlayHomeRoute() {
-  const { child, library, loading, loadError, reload, progressOf, activeRoadmapId } = usePlay();
+  const { library, loading, loadError, reload, progressOf, assessment } = usePlay();
   const navigate = useNavigate();
   const location = useLocation();
   const openRoadmap = useOpenRoadmap();
   const home = playHome(library);
 
-  // The library home shows the categories page (or one category) — its own moment.
-  const isCategorySurface = !loading && home.kind === "categories" || !loading && home.kind === "category";
-  useEffect(() => {
-    if (isCategorySurface) {
-      playSoundEvent("nav.category");
+  const cards: ReactNode[] = [];
+  if (assessment !== null && assessment.needsAssessment && assessment.items.length > 0) {
+    cards.push(
+      <WorldCard
+        key="assessment"
+        tone="pink"
+        title="رحلة التعارف"
+        subtitle="لعبة قصيرة لنتعرّف عليك"
+        coverUrl={null}
+        fallbackArt="ui-rocket"
+        cta="ابدأ"
+        index={cards.length}
+        onOpen={() => void navigate("/assessment", { state: backState(pathOf(location)) })}
+      />,
+    );
+  }
+  if (home.kind === "categories") {
+    const entries = library.roadmaps.map((roadmap) => ({ roadmap, progress: progressOf(roadmap) }));
+    const continued = entries.find((entry) => entry.roadmap.id === continueRoadmapId(entries));
+    if (continued !== undefined) {
+      cards.push(
+        <WorldCard
+          key="continue"
+          tone="teal"
+          kicker="تابع رحلتك"
+          title={continued.roadmap.name}
+          coverUrl={continued.roadmap.coverUrl}
+          fallbackArt={worldArt(continued.roadmap.id)}
+          progress={{ done: continued.progress.completedStages, total: continued.progress.totalStages, unit: STATIONS }}
+          cta="تابع"
+          index={cards.length}
+          onOpen={() => openRoadmap(continued.roadmap.id)}
+        />,
+      );
     }
-  }, [isCategorySurface]);
-
-  if (home.kind === "journey" && !loading) {
-    // Keep the entry's back state: the journey's parent is then the picker, like /play's.
-    return <Navigate to={roadmapPath(home.roadmapId)} replace state={location.state} />;
+    home.buckets.forEach((bucket, index) => {
+      const summary = bucketProgress(bucket.roadmaps, progressOf);
+      cards.push(
+        <WorldCard
+          key={bucket.id}
+          tone={toneAt(index)}
+          title={bucket.category?.name ?? "رحلات أخرى"}
+          coverUrl={bucket.category?.coverUrl ?? null}
+          fallbackArt={worldArt(bucket.id)}
+          progress={{ done: summary.completedStages, total: summary.totalStages, unit: STATIONS }}
+          cta={CTA[summary.status]}
+          index={cards.length}
+          onOpen={() => void navigate(categoryPath(bucket.id), { state: backState(PLAY_PATH) })}
+        />,
+      );
+    });
+  }
+  if (home.kind === "roadmaps") {
+    home.bucket.roadmaps.forEach((roadmap, index) => {
+      cards.push(roadmapCard(roadmap, index, progressOf, () => openRoadmap(roadmap.id), null));
+    });
   }
 
-  const entriesOf = (roadmaps: PlayRoadmapSummary[]): RoadmapEntry[] =>
-    roadmaps.map((roadmap) => ({ roadmap, progress: progressOf(roadmap) }));
-  const ready = !loading && loadError === null;
-
   return (
-    <main className="screen child-home is-library">
-      <PageHeader
-        title={`مرحبًا، ${child.fullName}!`}
-        parent={CHILDREN_PATH}
-        actions={<RewardsButton />}
-        className="is-wide"
-      />
-      <AssessmentBanner />
-      {loading ? <LibrarySkeleton /> : null}
+    <HubScreen title={<HubTitle text="رفيق" art="ui-sparkles" />}>
+      {loading ? <RailSkeleton /> : null}
       {!loading && loadError !== null ? (
-        <div className="card retry-card">
-          <p className="form-error" role="alert">
-            {loadError}
-          </p>
-          <button type="button" className="big-button" onClick={() => void reload()}>
-            إعادة المحاولة
-          </button>
-        </div>
+        <HubNotice art="ui-owl" text={loadError} action={{ label: "إعادة المحاولة", onClick: () => void reload() }} />
       ) : null}
-      {ready && home.kind === "empty" ? (
-        <div className="lib-empty">
-          <span className="lib-empty-emoji" aria-hidden="true">
-            🧭
-          </span>
-          <p className="status-text">لا توجد رحلات بعد</p>
-        </div>
-      ) : null}
-      {ready && home.kind === "categories" ? (
-        <CategoriesPage
-          buckets={home.buckets}
-          progressOf={progressOf}
-          continueEntry={(() => {
-            const entries = entriesOf(library.roadmaps);
-            const id = continueRoadmapId(entries);
-            return entries.find((entry) => entry.roadmap.id === id) ?? null;
-          })()}
-          onOpenBucket={(bucketId) => void navigate(categoryPath(bucketId), { state: backState(PLAY_PATH) })}
-          onOpenRoadmap={openRoadmap}
-        />
-      ) : null}
-      {ready && home.kind === "category" ? (
-        <CategoryPage
-          bucket={home.bucket}
-          atHome
-          entries={entriesOf(home.bucket.roadmaps)}
-          owlRoadmapId={owlRoadmapId(home.bucket.roadmaps, activeRoadmapId)}
-          onOpenRoadmap={openRoadmap}
-        />
-      ) : null}
-    </main>
+      {!loading && loadError === null && cards.length === 0 ? <HubNotice art="ui-map" text="لا توجد رحلات بعد" /> : null}
+      {!loading && loadError === null && cards.length > 0 ? <CardRail label="عوالمك">{cards}</CardRail> : null}
+    </HubScreen>
   );
 }
 
-/** `/categories/:categoryId`: one bucket's roadmaps. */
+/** `/categories/:categoryId`: one category's roadmaps as a rail. */
 export function CategoryRoute() {
-  const { child, library, progressOf, activeRoadmapId } = usePlay();
+  const { library, progressOf } = usePlay();
   const { categoryId = "" } = useParams();
   const openRoadmap = useOpenRoadmap();
-useEffect(() => {
+  useEffect(() => {
     playSoundEvent("nav.category");
   }, []);
   const bucket = findCategoryBucket(library, categoryId);
   if (bucket === null) {
     return <Navigate to={PLAY_PATH} replace />;
   }
+  const name = bucket.category?.name ?? "رحلات أخرى";
+  const description = bucket.category?.description ?? null;
   return (
-    <main className="screen child-home is-library">
-      <PageHeader title={`مرحبًا، ${child.fullName}!`} parent={PLAY_PATH} actions={<RewardsButton />} className="is-wide" />
-      <AssessmentBanner />
-      <CategoryPage
-        bucket={bucket}
-        atHome={false}
-        entries={bucket.roadmaps.map((roadmap) => ({ roadmap, progress: progressOf(roadmap) }))}
-        owlRoadmapId={owlRoadmapId(bucket.roadmaps, activeRoadmapId)}
-        onOpenRoadmap={openRoadmap}
+    <main className="screen rail-screen">
+      <PageHeader
+        title={name}
+        subtitle={description !== null && description.length > 0 ? description : undefined}
+        parent={PLAY_PATH}
+        actions={<CoinChip />}
       />
+      <CardRail label={name}>
+        {bucket.roadmaps.map((roadmap, index) =>
+          roadmapCard(roadmap, index, progressOf, () => openRoadmap(roadmap.id), roadmap.description),
+        )}
+      </CardRail>
     </main>
   );
 }
 
 /** `/roadmaps/:roadmapId`: the journey map. */
 export function JourneyRoute() {
-  const { child, library, completedByRoadmap, rewards, progressOf } = usePlay();
+  const { library, completedByRoadmap, rewards, progressOf } = usePlay();
   const { roadmapId = "" } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
   const roadmap = findRoadmap(library, roadmapId);
 
-  // The journey switcher is one scrolling row: keep the active pill in view.
-  const tabsRef = useRef<HTMLElement | null>(null);
   useEffect(() => {
-    tabsRef.current?.querySelector(".is-active")?.scrollIntoView({ block: "nearest", inline: "center" });
-  }, [roadmapId]);
-
-useEffect(() => {
     playSoundEvent("nav.roadmap");
   }, []);
 
@@ -218,67 +225,29 @@ useEffect(() => {
     return <Navigate to={PLAY_PATH} replace />;
   }
 
-  const stages = roadmap.stages.slice().sort((a, b) => a.order - b.order);
-  // Journey tabs: only the roadmaps of the same group, so switching stays in context.
+  // The switcher lists only the roadmaps of the same group, so switching stays in context.
   const bucketId = bucketIdForRoadmap(library, roadmap.id);
-  const siblingRoadmaps =
+  const siblings =
     bucketId !== null ? (buildBuckets(library).find((bucket) => bucket.id === bucketId)?.roadmaps ?? []) : [];
-  const progress = progressOf(roadmap);
   const equipped = rewards?.items.find((item) => item.equipped);
 
   return (
-    <main className="screen child-home">
-      <PageHeader
-        title={`مرحبًا، ${child.fullName}!`}
-        parent={journeyParentPath(library, roadmap.id)}
-        actions={<RewardsButton />}
-      />
-      <AssessmentBanner />
-      {siblingRoadmaps.length > 1 ? (
-        <nav className="roadmap-tabs" aria-label="تبديل الرحلة" ref={tabsRef}>
-          {siblingRoadmaps.map((sibling) => (
-            <button
-              key={sibling.id}
-              type="button"
-              className={sibling.id === roadmap.id ? "roadmap-tab is-active" : "roadmap-tab"}
-              aria-current={sibling.id === roadmap.id ? "true" : undefined}
-              onClick={() => {
-                // Siblings share one parent: swap in place so back still leads there.
-                void navigate(roadmapPath(sibling.id), { replace: true, state: location.state });
-              }}
-            >
-              {sibling.name}
-            </button>
-          ))}
-        </nav>
-      ) : null}
-      {progress.totalStages > 0 ? (
-        <p className="journey-progress-line">
-          {/* The switcher already names the roadmap; otherwise say which journey this is. */}
-          {siblingRoadmaps.length <= 1 ? <span className="lib-chip">🧭 {roadmap.name}</span> : null}
-          <span className="lib-chip">
-            🏁 {progress.completedStages} من {progress.totalStages}
-          </span>
-          {progress.maxStars > 0 ? (
-            <span className="lib-chip">
-              ⭐ {progress.stars} من {progress.maxStars}
-            </span>
-          ) : null}
-        </p>
-      ) : null}
-      {stages.length === 0 ? (
-        <p className="status-text">لا توجد مراحل في رحلتك بعد</p>
-      ) : (
-        <JourneyMap
-          stages={stages}
-          completedItemIds={completedByRoadmap.get(roadmap.id) ?? NO_COMPLETED_ITEMS}
-          equippedItem={equipped !== undefined ? { code: equipped.code, color: equipped.color } : null}
-          onOpenStage={(stage) => {
-            void navigate(stagePath(roadmap.id, stage.order), { state: backState(roadmapPath(roadmap.id)) });
-          }}
-        />
-      )}
-    </main>
+    <JourneyScreen
+      roadmap={roadmap}
+      siblings={siblings}
+      progress={progressOf(roadmap)}
+      completedItemIds={completedByRoadmap.get(roadmap.id) ?? NO_COMPLETED_ITEMS}
+      equippedItem={equipped !== undefined ? { code: equipped.code, color: equipped.color } : null}
+      parent={journeyParentPath(library, roadmap.id)}
+      headerActions={<CoinChip />}
+      onSwitchRoadmap={(siblingId) => {
+        // Siblings share one parent: swap in place so back still leads there.
+        void navigate(roadmapPath(siblingId), { replace: true, state: location.state });
+      }}
+      onOpenStage={(stage) => {
+        void navigate(stagePath(roadmap.id, stage.order), { state: backState(roadmapPath(roadmap.id)) });
+      }}
+    />
   );
 }
 
@@ -287,7 +256,7 @@ export function StageRoute() {
   const { library, completedByRoadmap, recommendations } = usePlay();
   const { roadmapId = "", stageOrder } = useParams();
   const navigate = useNavigate();
-useEffect(() => {
+  useEffect(() => {
     playSoundEvent("nav.stage");
   }, []);
   const resolution = resolveStage(library, roadmapId, parseOrder(stageOrder), completedByRoadmap);
@@ -305,7 +274,7 @@ useEffect(() => {
     <StageScreen
       stage={stage}
       parent={roadmapPath(roadmap.id)}
-      headerActions={<RewardsButton />}
+      headerActions={<CoinChip />}
       completedItemIds={completedByRoadmap.get(roadmap.id) ?? NO_COMPLETED_ITEMS}
       recommendation={recommendation}
       onOpenRecommendation={(item) => {
@@ -321,10 +290,15 @@ useEffect(() => {
   );
 }
 
-/** Navigation state of an activity; the "easier activity" item exists only here, so a reload falls back to the stage. */
+/**
+ * Navigation state of an activity. The "easier activity" item exists only
+ * here, so a reload falls back to the stage; `single` (from the games tab)
+ * plays this one activity and then returns to where it was opened.
+ */
 interface ActivityState {
   backTo?: string;
   practiceItem?: PlayStageItem;
+  single?: true;
 }
 
 function practiceItemOf(state: unknown): PlayStageItem | null {
@@ -358,22 +332,29 @@ export function ActivityRoute() {
       playSoundEvent("nav.activity");
     }
   }, [activityItemId]);
+  const state: unknown = location.state;
+  const single = typeof state === "object" && state !== null && "single" in state && state.single === true;
   const stageParent =
     resolution.kind === "open" ? stagePath(resolution.roadmap.id, resolution.stage.order) : roadmapPath(roadmapId);
-  const backToStage = useBack(stageParent);
+  // From the games tab the activity belongs to the games list, not to its stage.
+  const parent = single ? (backToOf(location) ?? GAMES_PATH) : stageParent;
+  const backToParent = useBack(parent);
 
   if (resolution.kind === "no-roadmap") {
     return <Navigate to={PLAY_PATH} replace />;
   }
   if (resolution.kind !== "open") {
-    return <Navigate to={roadmapPath(roadmapId)} replace />;
+    return <Navigate to={single ? parent : roadmapPath(roadmapId)} replace />;
   }
   const { roadmap, stage } = resolution;
-  const order = parseOrder(itemOrder);
   const item =
-    itemOrder === PRACTICE_ACTIVITY ? practiceItemOf(location.state) : order === null ? null : findPlayableItem(stage, order);
+    itemOrder === PRACTICE_ACTIVITY
+      ? practiceItemOf(location.state)
+      : activityOrder === null
+        ? null
+        : findPlayableItem(stage, activityOrder);
   if (item === null) {
-    return <Navigate to={stageParent} replace />;
+    return <Navigate to={parent} replace />;
   }
   const playable = playableItems(stage);
 
@@ -385,42 +366,111 @@ export function ActivityRoute() {
       item={item}
       roadmapId={roadmap.id}
       stageName={stage.name}
-      parent={stageParent}
-      headerActions={<RewardsButton />}
-      position={playable.findIndex((candidate) => candidate.id === item.id) + 1}
-      total={playable.length}
+      parent={parent}
+      headerActions={<CoinChip />}
+      position={single ? 0 : playable.findIndex((candidate) => candidate.id === item.id) + 1}
+      total={single ? 0 : playable.length}
       onAuthExpired={onAuthExpired}
       onDone={(succeeded) => {
         recordExerciseDone(roadmap, stage, item, succeeded);
-        const next = nextPlayableItem(stage, item.order);
+        const next = single ? null : nextPlayableItem(stage, item.order);
         if (next === null) {
-          backToStage();
+          backToParent();
           return;
         }
         // Activities replace each other, so back from any of them returns to the stage.
         const backTo = backToOf(location);
-        const state: ActivityState = backTo !== null ? { backTo } : {};
-        void navigate(activityPath(roadmap.id, stage.order, next.order), { replace: true, state });
+        const nextState: ActivityState = backTo !== null ? { backTo } : {};
+        void navigate(activityPath(roadmap.id, stage.order, next.order), { replace: true, state: nextState });
       }}
     />
   );
 }
 
-/** `/rewards`: back returns to the screen it was opened from. */
-export function RewardsRoute() {
-  const { child, token, onRewardsLoaded, onAuthExpired } = usePlay();
-  const location = useLocation();
-useEffect(() => {
-    playSoundEvent("nav.rewards");
-  }, []);
+/** `/games`: one card per game type the child can play now. */
+export function GamesRoute() {
+  const { library, completedByRoadmap } = usePlay();
+  const navigate = useNavigate();
+  const groups = gameGroups(openActivities(library, completedByRoadmap));
   return (
-    <RewardsScreen
-      token={token}
-      childId={child.id}
-      parent={backToOf(location) ?? PLAY_PATH}
-      onRewardsLoaded={onRewardsLoaded}
-      onAuthExpired={onAuthExpired}
+    <HubScreen title={<HubTitle text="ألعاب" art="ui-games" />}>
+      {groups.length === 0 ? (
+        <HubNotice art="ui-games" text="ستظهر ألعابك هنا عندما تبدأ رحلتك" />
+      ) : (
+        <CardRail label="الألعاب">
+          {groups.map((group, index) => {
+            const type = gameTypeOf(group.typeCode);
+            return (
+              <WorldCard
+                key={group.typeCode}
+                tone={toneAt(index)}
+                title={type.name}
+                coverUrl={null}
+                fallbackArt={type.art}
+                progress={{
+                  done: group.activities.filter((activity) => activity.done).length,
+                  total: group.activities.length,
+                  unit: "أنجزت",
+                }}
+                cta="العب"
+                index={index}
+                onOpen={() => void navigate(gameTypePath(group.typeCode), { state: backState(GAMES_PATH) })}
+              />
+            );
+          })}
+        </CardRail>
+      )}
+    </HubScreen>
+  );
+}
+
+/** `/games/:typeCode`: the open activities of one game type; each plays once and comes back here. */
+export function GameTypeRoute() {
+  const { library, completedByRoadmap } = usePlay();
+  const { typeCode = "" } = useParams();
+  const navigate = useNavigate();
+  const location = useLocation();
+  useEffect(() => {
+    playSoundEvent("nav.games");
+  }, []);
+  const activities = openActivities(library, completedByRoadmap).filter((activity) => activity.typeCode === typeCode);
+  if (activities.length === 0) {
+    return <Navigate to={GAMES_PATH} replace />;
+  }
+  return (
+    <GameListScreen
+      type={gameTypeOf(typeCode)}
+      activities={activities}
+      onPlay={(activity) => {
+        const state: ActivityState = { backTo: pathOf(location), single: true };
+        void navigate(activityPath(activity.roadmap.id, activity.stage.order, activity.item.order), { state });
+      }}
     />
+  );
+}
+
+/** `/stickers`: the album, one sticker per finished station. */
+export function StickersRoute() {
+  const { library, completedByRoadmap } = usePlay();
+  return (
+    <HubScreen title={<HubTitle text="الملصقات" art="ui-stickers" />}>
+      <StickersScreen pages={stickerAlbum(library, completedByRoadmap)} />
+    </HubScreen>
+  );
+}
+
+/** `/achievements`: coins, stars, badges and the owl shop. */
+export function AchievementsRoute() {
+  const { child, token, onRewardsLoaded, onAuthExpired } = usePlay();
+  return (
+    <HubScreen title={<HubTitle text="الإنجازات" art="ui-trophy" />}>
+      <AchievementsScreen
+        token={token}
+        childId={child.id}
+        onRewardsLoaded={onRewardsLoaded}
+        onAuthExpired={onAuthExpired}
+      />
+    </HubScreen>
   );
 }
 
@@ -443,7 +493,7 @@ export function AssessmentRoute() {
       onAuthExpired={onAuthExpired}
       onDone={() => {
         backToPlay();
-        // Refresh both: the banner disappears and the roadmap set may change.
+        // Refresh both: the diagnostic card disappears and the roadmap set may change.
         void reload();
       }}
     />

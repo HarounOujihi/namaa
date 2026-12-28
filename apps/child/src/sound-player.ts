@@ -6,8 +6,8 @@ import type { PlaySoundsPayload } from "./types";
  * The child app's one sound system: every moment fires a typed
  * {@link SoundEventKey} and this module decides how it sounds. Each event has
  * an admin-managed slot (fetched once per session); a slot with uploaded
- * clips plays a random recording on the **effect** channel, otherwise it
- * speaks its Arabic TTS text (if any) on the independent **voice** channel.
+ * clips plays a random recording, a slot without clips stays silent (there is
+ * no text-to-speech).
  */
 
 let sounds: PlaySoundsPayload | null = null;
@@ -31,7 +31,7 @@ export function initChildSounds(token: string): Promise<void> {
   return loading;
 }
 
-// ── Effect channel (clips) ─────────────────────────────────────────────────
+// ── Playback (one clip at a time) ──────────────────────────────────────────
 
 let currentEffect: HTMLAudioElement | null = null;
 
@@ -57,8 +57,8 @@ let unlockRegistered = false;
 
 /**
  * Registers a document-level once-per-session pointerdown listener that
- * unlocks both channels the way iOS requires: a muted Audio element and a
- * zero-volume utterance, both started from the gesture itself.
+ * unlocks audio the way iOS requires: a muted Audio element started from the
+ * gesture itself.
  */
 export function unlockAudio(): void {
   if (unlockRegistered || typeof document === "undefined") {
@@ -83,17 +83,12 @@ export function unlockAudio(): void {
 
 // ── The one entry point ────────────────────────────────────────────────────
 
-/** Fires a sound moment: a random bound clip on the effect channel, or TTS on the voice channel; disabled slots stay silent. */
+/** Fires a sound moment: a random bound clip; slots without clips, and disabled ones, stay silent. */
 export function playSoundEvent(key: SoundEventKey): void {
   const slot = sounds?.[key];
-  if (slot === undefined || !slot.enabled) {
+  if (slot === undefined || !slot.enabled || slot.clips.length === 0) {
     return;
   }
   const volume = Math.min(1, Math.max(0, slot.volume / 100));
-  const clip = slot.clips.length > 0 ? slot.clips[Math.floor(Math.random() * slot.clips.length)] : null;
-  if (clip !== null) {
-    playOnEffectChannel(clip, volume);
-    return;
-  }
-  // No clip and no fallback text anywhere: the slot is silent by design.
+  playOnEffectChannel(slot.clips[Math.floor(Math.random() * slot.clips.length)], volume);
 }
