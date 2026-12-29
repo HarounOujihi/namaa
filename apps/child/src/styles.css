@@ -8,7 +8,8 @@
  */
 
 :root {
-  color-scheme: light;
+  /* Light-only: "only" stops browsers repainting the page dark. */
+  color-scheme: only light;
   --sky-top: #9fc1f5;
   --sky-mid: #c6d5fb;
   --sky-low: #edf1fe;

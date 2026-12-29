@@ -49,6 +49,8 @@
 }
 
 :root {
+    /* Light-only: "only" stops browsers repainting the page dark. */
+    color-scheme: only light;
     --background: oklch(1 0 0);
     --foreground: oklch(0.145 0 0);
     --card: oklch(1 0 0);
