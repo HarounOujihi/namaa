@@ -237,7 +237,10 @@ function PlaySession({ child, token, onAuthExpired, onChildChange }: PlaySession
     setRewards(data);
   }, []);
 
+  // Opened by hand, the picker counts as this session's prompt: closing it
+  // before the home has loaded must not bring it back by itself.
   const openHeroPicker = useCallback((): void => {
+    heroPromptedRef.current = true;
     setHeroOpen(true);
   }, []);
 
