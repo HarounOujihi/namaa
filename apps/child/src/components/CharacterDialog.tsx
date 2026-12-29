@@ -87,10 +87,17 @@ export function CharacterDialog({ token, child, stars, onClose, onSaved, onAuthE
         ))}
       </div>
 
-      <p className="hero-section-title">
-        اختر شخصيتك المفضلة
-        <Art name="ui-masks" />
-      </p>
+      {/* A locked hero's hint takes the label's place, right above the row, so the card never grows. */}
+      {hint !== null ? (
+        <p className="hero-hint" role="status">
+          {hint}
+        </p>
+      ) : (
+        <p className="hero-section-title">
+          اختر شخصيتك المفضلة
+          <Art name="ui-masks" />
+        </p>
+      )}
       <ul className="hero-list" aria-label="الشخصيات">
         {CHARACTERS.map((def) => {
           const unlocked = isCharacterUnlocked(def, stars ?? 0);
@@ -131,11 +138,6 @@ export function CharacterDialog({ token, child, stars, onClose, onSaved, onAuthE
           );
         })}
       </ul>
-      {hint !== null ? (
-        <p className="hero-hint" role="status">
-          {hint}
-        </p>
-      ) : null}
       {error !== null ? (
         <p className="form-error" role="alert">
           {error}

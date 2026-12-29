@@ -144,13 +144,13 @@
   filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.2));
 }
 
+/* Two-word names wrap onto a second line instead of being cut. */
 .hero-name {
   max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
   font-size: 1rem;
   font-weight: 800;
+  line-height: 1.2;
+  text-align: center;
   color: var(--ink-soft);
 }
 
@@ -159,7 +159,7 @@
 }
 
 .hero-hint {
-  margin: -4px 0 0;
+  margin: 0;
   padding: 8px 16px;
   font-size: 1.05rem;
   font-weight: 700;
@@ -180,42 +180,89 @@
   height: 36px;
 }
 
-/* Phones held sideways: tighter rows, and the save button stays reachable while the card scrolls. */
+/*
+ * Phones held sideways: the card fits the height left beside the browser's
+ * bars (about 320px) without scrolling. The dialog title already says what
+ * to do, so the row's label gives way, and a locked hero's hint floats over
+ * the title instead of pushing the card taller. Should the card scroll
+ * anyway, the save button stays in view, lifted off the card's edge so its
+ * 3D rim is never cut.
+ */
 @media (max-height: 500px) and (orientation: landscape) {
   .dialog.is-wide {
-    gap: 10px;
-    padding-top: 14px;
-    padding-bottom: 0;
+    position: relative;
+    gap: 8px;
+    padding-top: 10px;
+    padding-bottom: 14px;
+  }
+
+  .dialog.is-wide .dialog-title {
+    font-size: 1.25rem;
+  }
+
+  .dialog.is-wide .dialog-close {
+    width: 36px;
+    height: 36px;
   }
 
   .hero-gender {
-    min-height: 50px;
+    min-height: 40px;
+    font-size: 1.1rem;
+  }
+
+  .hero-gender > img {
+    width: 28px;
+    height: 28px;
   }
 
   .hero-section-title {
-    margin: 0;
-    font-size: 1.15rem;
+    display: none;
+  }
+
+  .hero-hint {
+    position: absolute;
+    top: 10px;
+    /* Over the title, clear of ✕ (30px card padding + 36px button + a gap). */
+    inset-inline-start: 24px;
+    inset-inline-end: 76px;
+    z-index: 1;
+    padding: 6px 12px;
+    font-size: 0.95rem;
+    box-shadow: 0 6px 16px rgba(122, 82, 0, 0.18);
   }
 
   .hero-list {
-    padding-top: 6px;
+    padding: 6px 6px 2px;
   }
 
   .hero-face {
-    width: 80px;
-    height: 80px;
+    width: 66px;
+    height: 66px;
   }
 
   .hero-option {
-    width: 94px;
+    width: 90px;
     gap: 4px;
+  }
+
+  .hero-lock {
+    width: 38px;
+    height: 38px;
+  }
+
+  .hero-check {
+    width: 30px;
+    height: 30px;
+  }
+
+  .hero-name {
+    font-size: 0.88rem;
   }
 
   .hero-save {
     position: sticky;
-    bottom: 0;
-    min-height: 54px;
-    margin-bottom: 14px;
-    font-size: 1.3rem;
+    bottom: 8px;
+    min-height: 48px;
+    font-size: 1.25rem;
   }
 }

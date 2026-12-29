@@ -1045,7 +1045,9 @@ img {
     padding: 20px;
   }
 
+  /* Bounded by the backdrop, i.e. what is visible: vh also counts the browser bars a phone may be showing. */
   .dialog {
+    max-height: 100%;
     padding: 24px 30px 30px;
     border-radius: var(--radius-xl);
     box-shadow: 0 30px 70px rgba(28, 40, 84, 0.34);
@@ -1054,6 +1056,12 @@ img {
 
   .dialog::before {
     display: none;
+  }
+}
+
+@media (max-height: 500px) and (orientation: landscape) {
+  .dialog-backdrop {
+    padding: 8px;
   }
 }
 
