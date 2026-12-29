@@ -181,6 +181,39 @@
 }
 
 /*
+ * Wide screens: the seven heroes share the row. A scrolling row would hide
+ * the last ones past the edge, where a mouse wheel cannot reach them.
+ */
+@media (min-width: 768px) {
+  .hero-list {
+    gap: 10px;
+  }
+
+  .hero-list > li {
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+    justify-content: center;
+  }
+
+  .hero-option {
+    width: 100%;
+  }
+
+  .hero-face {
+    width: 84px;
+    height: 84px;
+  }
+}
+
+@media (min-width: 900px) {
+  .hero-face {
+    width: 96px;
+    height: 96px;
+  }
+}
+
+/*
  * Phones held sideways: the card fits the height left beside the browser's
  * bars (about 320px) without scrolling. The dialog title already says what
  * to do, so the row's label gives way, and a locked hero's hint floats over

@@ -124,7 +124,7 @@ The platform is deployed on **Vercel** (4 projects from the `main` branch) with 
 
 | App | URL |
 |---|---|
-| 🧒 Child app | https://namaa-6ren.vercel.app |
+| 🧒 Child app | https://rafik-app.vercel.app (the old https://namaa-6ren.vercel.app still works) |
 | 👨‍👩‍👧 Parent/Specialist portal | https://namaa-web-ruby.vercel.app |
 | 🛠 Admin CMS | https://namaa-admin-five.vercel.app |
 | 🔌 API + Swagger | https://namaa-steel.vercel.app · /docs |
